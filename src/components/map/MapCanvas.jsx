@@ -27,6 +27,7 @@ export default function MapCanvas({
   followView,
   viewRef,
   grid = null, // Raster (siehe lib/grid.js) – null = keins anzeigen
+  previewShapes = [], // Entwurf des Spielleiters: grün umrandet, noch nicht freigegeben
   gridAlways = false, // beim Einstellen: Raster immer voll sichtbar, egal wie weit herausgezoomt
   className = '',
 }) {
@@ -354,6 +355,7 @@ export default function MapCanvas({
         {img && (
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${img.nw} ${img.nh}`}>
             {showRooms && rooms.map((room) => <RoomOutline key={room.id} room={room} img={img} revealed={isRoomRevealed(ops, room.id)} size={grid ? roomSizeLabel(room, grid, img.nw, img.nh) : null} />)}
+            {previewShapes.map((shape, i) => <PreviewShape key={i} shape={shape} img={img} />)}
             {draft && <DraftShape draft={draft} img={img} />}
           </svg>
         )}
@@ -461,6 +463,19 @@ function RoomOutline({ room, img, revealed, size }) {
       )}
     </g>
   )
+}
+
+// Entwurf (noch nicht freigegeben): grün gestrichelt
+function PreviewShape({ shape, img }) {
+  const style = { fill: 'rgba(74,222,128,0.14)', stroke: '#4ade80', strokeWidth: 2, strokeDasharray: '6 5', vectorEffect: 'non-scaling-stroke' }
+  if (shape.t === 'rect') return <rect x={shape.x * img.nw} y={shape.y * img.nh} width={shape.w * img.nw} height={shape.h * img.nh} {...style} />
+  if (shape.t === 'poly') return <polygon points={ptsAttr(shape.pts, img)} {...style} />
+  if (shape.t === 'brush') {
+    return (
+      <polyline points={ptsAttr(shape.pts, img)} fill="none" stroke="rgba(74,222,128,0.35)" strokeWidth={shape.r * 2 * img.nw} strokeLinecap="round" strokeLinejoin="round" />
+    )
+  }
+  return null
 }
 
 function DraftShape({ draft, img }) {

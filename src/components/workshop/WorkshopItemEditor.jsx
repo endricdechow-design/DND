@@ -10,6 +10,7 @@ import RoomsOverlay from '../map/RoomsOverlay'
 import GridOverlay from '../map/GridOverlay'
 import { GRID_TYPES, normalizeGrid } from '../../lib/grid'
 import { ask } from '../../lib/confirm'
+import PriceInput from '../library/PriceInput'
 
 const PLACEHOLDERS = {
   item: ['z. B. Spitzhacke des Zwergenkönigs', 'Was kann der Gegenstand?'],
@@ -30,6 +31,7 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
   const [rarityKey, setRarityKey] = useState(item?.data?.rarity ?? 'common')
   const [stat, setStat] = useState(item?.data?.stat ?? '')
   const [weight, setWeight] = useState(item?.data?.weight != null ? String(item.data.weight).replace('.', ',') : '')
+  const [price, setPrice] = useState(item?.data?.price ?? null) // in Kupfer
   const [duration, setDuration] = useState(item?.data?.duration ?? '')
   const [imageUrl, setImageUrl] = useState(item?.image_url ?? null)
   const [imageFile, setImageFile] = useState(null)
@@ -65,7 +67,7 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
         data: {
           ...(item?.data ?? {}),
           stat: stat.trim() || undefined,
-          ...(type === 'item' ? { rarity: rarityKey, weight: parseKg(weight) ?? undefined } : { rarity: undefined, weight: undefined }),
+          ...(type === 'item' ? { rarity: rarityKey, weight: parseKg(weight) ?? undefined, price: price ?? undefined } : { rarity: undefined, weight: undefined, price: undefined }),
           ...(type === 'effect' ? { duration: duration.trim() || undefined } : { duration: undefined }),
           rooms: type === 'map' && rooms.length ? rooms : undefined,
           grid: type === 'map' && grid ? grid : undefined,
@@ -125,6 +127,7 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
             if (entry.rarity) setRarityKey(entry.rarity)
             if (entry.duration) setDuration(entry.duration)
             setWeight(entry.weight ? String(entry.weight).replace('.', ',') : '')
+            setPrice(entry.price ?? null)
           }}
           placeholder={namePlaceholder}
         />
@@ -144,6 +147,10 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
                 <label className="label" htmlFor="wsWeight">Gewicht (kg)</label>
                 <input id="wsWeight" className="input" inputMode="decimal" value={weight} maxLength={8} placeholder="optional"
                   onChange={(e) => setWeight(e.target.value.replace(/[^0-9.,]/g, ''))} />
+              </div>
+              <div>
+                <label className="label" htmlFor="wsPrice">Preis</label>
+                <PriceInput id="wsPrice" value={price} onChange={setPrice} />
               </div>
             </>
           )}

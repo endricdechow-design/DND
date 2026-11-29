@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { searchCatalog } from '../../data/catalog'
 import { rarity } from '../../data/library'
+import { formatPrice } from '../../lib/money'
 
 /**
  * Namensfeld mit Vorschlägen aus dem Regelwerk (für Gegenstände und Effekte).
@@ -69,6 +70,7 @@ export default function CatalogNameInput({ id, type, value, onChange, onPick, pl
                       {entry.category}
                       {r && entry.rarity !== 'common' && <span className={`ml-1 ${r.color}`}>· {r.name}</span>}
                       {entry.weight > 0 && <span className="ml-1">· {String(entry.weight).replace('.', ',')} kg</span>}
+                      {entry.price > 0 && <span className="ml-1">· {formatPrice(entry.price)}</span>}
                     </span>
                   </span>
                   {entry.stat && <span className="shrink-0 rounded bg-stone-800 px-2 py-0.5 text-xs text-amber-200">{entry.stat}</span>}

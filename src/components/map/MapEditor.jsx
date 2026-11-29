@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BRUSH_SIZES, roomShape } from '../../lib/fog'
 import MapCanvas from './MapCanvas'
 import MapToolbar from './MapToolbar'
@@ -26,6 +26,39 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
   const gridOrNull = hasGrid(map.grid) ? normalizeGrid(map.grid) : null
   const rooms = map.rooms ?? []
   const addOp = (op) => onUpdate({ fog: [...fog, op] })
+
+  // Aufdecken landet zuerst im Entwurf – die Spieler sehen es erst nach „Freigeben“.
+  // Verdecken wirkt sofort (ist ungefährlich und muss im Notfall schnell gehen).
+  const [pending, setPending] = useState([])
+  const draw = (op) => (op.mode === 'reveal' ? setPending((list) => [...list, op]) : addOp(op))
+  const pendingRoomIds = pending.filter((op) => op.room).map((op) => op.room)
+
+  async function release() {
+    const n = pending.length
+    const ok = await ask(
+      `${n === 1 ? 'Der eingezeichnete Bereich wird' : `Die ${n} eingezeichneten Bereiche werden`} jetzt für alle Spieler und den Tisch-Bildschirm aufgedeckt.`,
+      { title: 'Für die Spieler freigeben?', confirmLabel: '☀️ Freigeben' }
+    )
+    if (!ok) return
+    onUpdate({ fog: [...fog, ...pending] })
+    setPending([])
+  }
+
+  function undo() {
+    if (pending.length) setPending((list) => list.slice(0, -1))
+    else onUpdate({ fog: fog.slice(0, -1) })
+  }
+
+  // Seite verlassen mit unveröffentlichtem Entwurf → Browser fragt nach
+  useEffect(() => {
+    if (!pending.length) return
+    const warn = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [pending.length])
 
   return (
     <section className="card space-y-4">
@@ -83,21 +116,37 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
                 </button>
               ))}
             </div>
-            <button type="button" className="btn-ghost px-3 py-2 text-sm" disabled={!fog.length} onClick={() => onUpdate({ fog: fog.slice(0, -1) })}>
+            <button type="button" className="btn-ghost px-3 py-2 text-sm" disabled={!fog.length && !pending.length} onClick={undo}>
               ↶ Rückgängig
             </button>
           </MapToolbar>
 
+          {/* Entwurf: erst einzeichnen, dann freigeben */}
+          {pending.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-emerald-600/70 bg-emerald-950/30 p-3">
+              <p className="min-w-0 flex-1 text-sm text-emerald-100">
+                🟢 <b>{pending.length} {pending.length === 1 ? 'Bereich' : 'Bereiche'} im Entwurf</b> – die Spieler sehen {pending.length === 1 ? 'ihn' : 'sie'} noch nicht.
+              </p>
+              <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={() => setPending([])}>✕ Verwerfen</button>
+              <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={release}>☀️ Freigeben</button>
+            </div>
+          ) : (
+            mode === 'reveal' && !playerView && (
+              <p className="text-xs text-stone-500">☀️ Was du aufdeckst, erscheint zuerst grün als Entwurf. Erst mit „Freigeben“ sehen es die Spieler.</p>
+            )
+          )}
+
           <MapCanvas
             imageUrl={map.image_url}
             grid={gridOrNull}
-            ops={fog}
+            ops={playerView ? fog : [...fog, ...pending]}
+            previewShapes={playerView ? [] : pending}
             rooms={rooms}
             showRooms={!playerView}
             fogStyle={playerView ? 'opaque' : 'gm'}
             tool={playerView ? 'move' : tool}
             brushR={brush}
-            onShape={(shape) => addOp({ ...shape, mode })}
+            onShape={(shape) => draw({ ...shape, mode })}
             viewRef={viewRef}
             className="h-[65vh] min-h-80 rounded-xl border border-stone-800"
           />
@@ -129,7 +178,8 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
             <RoomList
               rooms={rooms}
               ops={fog}
-              onToggle={(room, reveal) => addOp({ ...roomShape(room), mode: reveal ? 'reveal' : 'hide', room: room.id })}
+              pendingIds={pendingRoomIds}
+              onToggle={(room, reveal) => draw({ ...roomShape(room), mode: reveal ? 'reveal' : 'hide', room: room.id })}
               emptyText="Tipp: Unter „Räume vorbereiten“ kannst du Räume einzeichnen – dann deckst du sie im Spiel mit einem Tipp auf."
             />
           </div>

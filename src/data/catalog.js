@@ -211,9 +211,46 @@ const WEIGHTS = {
   'Immerbrennende Fackel': 0.5, 'Zauberschriftrolle': 0, 'Flammenzunge': 1.5, 'Frostbrand': 1.5,
 }
 
-export const CATALOG = [...WEAPONS, ...ARMOR_ITEMS, ...GEAR, ...POTIONS, ...MAGIC_ITEMS, ...EFFECTS].map((entry) =>
-  entry.type === 'item' && WEIGHTS[entry.name] !== undefined ? { ...entry, weight: WEIGHTS[entry.name] } : entry
-)
+
+// ---------------------------------------------------------------------
+// Preise in Kupfer (1 GM = 100, 1 SM = 10) laut SRD-Ausrüstungsliste.
+// Magische Gegenstände haben im SRD keine festen Preise – die legt der Spielleiter fest.
+// ---------------------------------------------------------------------
+const GM = 100
+const SM = 10
+const PRICES = {
+  // Waffen
+  'Knüppel': 1 * SM, 'Dolch': 2 * GM, 'Zweihandknüppel': 2 * SM, 'Handaxt': 5 * GM, 'Wurfspeer': 5 * SM,
+  'Leichter Hammer': 2 * GM, 'Streitkolben': 5 * GM, 'Kampfstab': 2 * SM, 'Sichel': 1 * GM, 'Speer': 1 * GM,
+  'Leichte Armbrust': 25 * GM, 'Wurfpfeil': 5, 'Kurzbogen': 25 * GM, 'Schleuder': 1 * SM, 'Streitaxt': 10 * GM,
+  'Flegel': 10 * GM, 'Glefe': 20 * GM, 'Zweihandaxt': 30 * GM, 'Zweihandschwert': 50 * GM, 'Hellebarde': 20 * GM,
+  'Lanze': 10 * GM, 'Langschwert': 15 * GM, 'Zweihandhammer': 10 * GM, 'Morgenstern': 15 * GM, 'Pike': 5 * GM,
+  'Rapier': 25 * GM, 'Krummsäbel': 25 * GM, 'Kurzschwert': 10 * GM, 'Dreizack': 5 * GM, 'Kriegspicke': 5 * GM,
+  'Kriegshammer': 15 * GM, 'Peitsche': 2 * GM, 'Blasrohr': 10 * GM, 'Handarmbrust': 75 * GM,
+  'Schwere Armbrust': 50 * GM, 'Langbogen': 50 * GM, 'Netz': 1 * GM,
+  // Rüstungen
+  'Gepolsterte Rüstung': 5 * GM, 'Lederrüstung': 10 * GM, 'Beschlagenes Leder': 45 * GM, 'Fellrüstung': 10 * GM,
+  'Kettenhemd': 50 * GM, 'Schuppenpanzer': 50 * GM, 'Brustplatte': 400 * GM, 'Halbplatte': 750 * GM,
+  'Ringpanzer': 30 * GM, 'Kettenpanzer': 75 * GM, 'Schienenpanzer': 200 * GM, 'Plattenpanzer': 1500 * GM, 'Schild': 10 * GM,
+  // Ausrüstung
+  'Seil (15 m)': 1 * GM, 'Fackel': 1, 'Kapuzenlaterne': 5 * GM, 'Öl (Flasche)': 1 * SM, 'Rationen (1 Tag)': 5 * SM,
+  'Wasserschlauch': 2 * SM, 'Rucksack': 2 * GM, 'Schlafsack': 1 * GM, 'Zunderkästchen': 5 * SM, 'Brechstange': 2 * GM,
+  'Enterhaken': 2 * GM, 'Heilerausrüstung': 5 * GM, 'Weihwasser (Phiole)': 25 * GM, 'Säure (Phiole)': 25 * GM,
+  'Alchemistenfeuer': 50 * GM, 'Gegengift (Phiole)': 50 * GM, 'Krähenfüße (Beutel)': 1 * GM, 'Kugellager (Beutel)': 1 * GM,
+  'Jagdfalle': 5 * GM, 'Diebeswerkzeug': 25 * GM, 'Spiegel (Stahl)': 5 * GM, 'Fernrohr': 1000 * GM,
+  'Kletterhaken (10)': 5 * SM, 'Pfeile (20)': 1 * GM, 'Armbrustbolzen (20)': 1 * GM,
+  // Tränke
+  'Heiltrank': 50 * GM,
+}
+
+export const CATALOG = [...WEAPONS, ...ARMOR_ITEMS, ...GEAR, ...POTIONS, ...MAGIC_ITEMS, ...EFFECTS].map((entry) => {
+  if (entry.type !== 'item') return entry
+  return {
+    ...entry,
+    ...(WEIGHTS[entry.name] !== undefined ? { weight: WEIGHTS[entry.name] } : {}),
+    ...(PRICES[entry.name] !== undefined ? { price: PRICES[entry.name] } : {}),
+  }
+})
 
 // Für die Suche: Groß-/Kleinschreibung und Umlaute egal
 const normalize = (text) =>

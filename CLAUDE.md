@@ -41,7 +41,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   Bilder im Bucket `feedback`. Komponenten `src/components/feedback/`, Seite `FeedbackPage.jsx`.
 - Nebelkarte (Migration 010): Tabelle `battle_maps` (game_id, image_url, `fog` = Liste von Aufdeck-/Verdeck-Schritten,
   `rooms` = vorbereitete Räume, `view` = Blick des Tisch-Bildschirms, `active` = wird gezeigt, max. eine je Runde).
-  Spieler lesen nur die aktive Karte. RPC `show_battle_map`. Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
+  Spieler lesen nur die aktive Karte. RPC `show_battle_map`. Aufdecken landet im `MapEditor` zuerst als **Entwurf** (`pending`,
+  grün, nur lokal) und wird erst mit „Freigeben“ + Sicherheitsfrage gespeichert; Verdecken wirkt sofort. Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
   Anlegen/Löschen in `src/lib/maps.js` (Bild aus der Bibliothek wird kopiert), Komponenten in `src/components/map/`
   (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
   `data.rooms` (werden beim Anlegen übernommen). Kanal `map-<gameId>` (Broadcast `changed`).
@@ -84,6 +85,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Tabelle `game_log` (Protokoll, z. B. `item_used`), lesbar für Spielleiter + eigene Einträge, geschrieben nur per RPC.
   RPC `use_library_item(item_id)`: Spieler verbraucht einen eigenen Gegenstand (Zuteilung weg + Protokolleintrag).
   `GameLogNotifier.jsx` zeigt dem Spielleiter neue Einträge an.
+- Preise: `library_items.data.price` (und Werkstatt `data.price`) **in Kupfer** (1 GM = 100, 1 SM = 10); `src/lib/money.js`
+  (`formatPrice`, `toCopper`), Eingabe `library/PriceInput.jsx`, SRD-Preise im Katalog (`PRICES`, magische Gegenstände ohne Preis).
 - Inventar (Migration 006): `library_assignments.quantity`, Gewicht in `library_items.data.weight` (kg pro Stück),
   `characters.carry_capacity` (Cache, App schreibt Stärke × 7,5 – siehe `src/lib/inventory.js`).
   Tabelle `item_requests` (Fundstücke, status pending/approved/rejected). RPCs: `request_found_item` (prüft Überladung

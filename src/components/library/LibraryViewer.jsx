@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { translateError } from '../../lib/errors'
 import { displayType, rarity } from '../../data/library'
+import { formatPrice } from '../../lib/money'
 
 /**
  * Detailansicht eines Eintrags (für Spieler und als Vorschau).
@@ -39,6 +40,11 @@ export default function LibraryViewer({ item, quantity = 1, canUse = false, onUs
           {item.data?.weight > 0 && (
             <span className="rounded bg-stone-800 px-2 py-0.5 text-stone-300">
               ⚖️ {String(item.data.weight).replace('.', ',')} kg{quantity > 1 ? ' pro Stück' : ''}
+            </span>
+          )}
+          {item.data?.price > 0 && (
+            <span className="rounded bg-stone-800 px-2 py-0.5 text-yellow-200">
+              💰 {formatPrice(item.data.price)}{quantity > 1 ? ' pro Stück' : ''}
             </span>
           )}
         </div>

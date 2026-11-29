@@ -5,6 +5,7 @@ import { RARITIES } from '../../data/library'
 import { parseKg } from '../../lib/inventory'
 import CatalogNameInput from './CatalogNameInput'
 import { ask } from '../../lib/confirm'
+import PriceInput from './PriceInput'
 
 /**
  * Spielleiter prüft ein Fundstück: ggf. anpassen, dann annehmen oder ablehnen.
@@ -13,6 +14,7 @@ export default function ReviewRequestDialog({ request, playerLabel, onDone }) {
   const [name, setName] = useState(request.name)
   const [description, setDescription] = useState(request.description ?? '')
   const [weight, setWeight] = useState(request.data?.weight != null ? String(request.data.weight).replace('.', ',') : '')
+  const [price, setPrice] = useState(request.data?.price ?? null)
   const [quantity, setQuantity] = useState(request.quantity)
   const [rarityKey, setRarityKey] = useState(request.data?.rarity ?? 'common')
   const [stat, setStat] = useState(request.data?.stat ?? '')
@@ -28,6 +30,7 @@ export default function ReviewRequestDialog({ request, playerLabel, onDone }) {
       rarity: rarityKey,
       stat: stat.trim(),
       weight: parseKg(weight) ?? undefined,
+      price: price ?? undefined,
     }
     const { error } = await supabase.rpc('decide_item_request', {
       p_request_id: request.id,
@@ -62,6 +65,7 @@ export default function ReviewRequestDialog({ request, playerLabel, onDone }) {
             setName(entry.name)
             setDescription(entry.description)
             setWeight(entry.weight ? String(entry.weight).replace('.', ',') : '')
+            setPrice(entry.price ?? null)
             setRarityKey(entry.rarity ?? 'common')
             setStat(entry.stat ?? '')
           }}
@@ -77,6 +81,10 @@ export default function ReviewRequestDialog({ request, playerLabel, onDone }) {
           <label className="label" htmlFor="revWeight">Gewicht pro Stück (kg)</label>
           <input id="revWeight" className="input" inputMode="decimal" value={weight} maxLength={8} placeholder="optional"
             onChange={(e) => setWeight(e.target.value.replace(/[^0-9.,]/g, ''))} />
+        </div>
+        <div>
+          <label className="label" htmlFor="revPrice">Preis pro Stück</label>
+          <PriceInput id="revPrice" value={price} onChange={setPrice} />
         </div>
         <div>
           <label className="label" htmlFor="revRarity">Seltenheit</label>

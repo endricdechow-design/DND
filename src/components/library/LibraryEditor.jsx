@@ -6,6 +6,7 @@ import { LIBRARY_TYPES, RARITIES, imageSizeFor, libraryType } from '../../data/l
 import CatalogNameInput from './CatalogNameInput'
 import { parseKg } from '../../lib/inventory'
 import { ask } from '../../lib/confirm'
+import PriceInput from './PriceInput'
 
 /**
  * Eintrag anlegen oder bearbeiten (nur Spielleiter).
@@ -24,6 +25,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
   const [duration, setDuration] = useState(item?.data?.duration ?? '')
   const [stat, setStat] = useState(item?.data?.stat ?? '')
   const [weight, setWeight] = useState(item?.data?.weight != null ? String(item.data.weight).replace('.', ',') : '')
+  const [price, setPrice] = useState(item?.data?.price ?? null) // in Kupfer
   const [visibility, setVisibility] = useState(item?.visibility ?? 'hidden')
   const [assigned, setAssigned] = useState(assignedUserIds)
   const [imageUrl, setImageUrl] = useState(item?.image_url ?? null)
@@ -45,6 +47,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
     if (entry.rarity) setRarityKey(entry.rarity)
     if (entry.duration) setDuration(entry.duration)
     setWeight(entry.weight ? String(entry.weight).replace('.', ',') : '')
+    setPrice(entry.price ?? null)
   }
 
   async function save() {
@@ -75,6 +78,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
           ...(type === 'effect' ? { duration: duration.trim() } : {}),
           stat: stat.trim(),
           ...(type === 'item' && parseKg(weight) !== null ? { weight: parseKg(weight) } : { weight: undefined }),
+          price: type === 'item' && price ? price : undefined,
         },
       }
 
@@ -185,6 +189,12 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
             <label className="label" htmlFor="libWeight">Gewicht pro Stück in kg (optional)</label>
             <input id="libWeight" className="input" inputMode="decimal" value={weight} maxLength={8}
               onChange={(e) => setWeight(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="z. B. 1,5" />
+          </div>
+        )}
+        {type === 'item' && (
+          <div>
+            <label className="label" htmlFor="libPrice">Preis pro Stück (optional)</label>
+            <PriceInput id="libPrice" value={price} onChange={setPrice} />
           </div>
         )}
         {type === 'effect' && (

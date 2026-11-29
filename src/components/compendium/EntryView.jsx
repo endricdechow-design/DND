@@ -3,6 +3,7 @@ import { abilityShort, skillName } from '../../data/srd'
 import { featuresUpTo } from '../../data/levels'
 import { abilityMod, formatMeters, formatMod } from '../../lib/character'
 import SpellDetails from '../spells/SpellDetails'
+import { formatPrice } from '../../lib/money'
 
 // Einfache Textformatierung: Absätze, "- " Aufzählungen, "| a | b |" Tabellen
 export function RichText({ text }) {
@@ -144,6 +145,7 @@ export default function EntryView({ entry, onOpen, isFavorite, onToggleFavorite 
           <div className="flex flex-wrap gap-2 text-sm">
             {entry.item.stat && <span className="rounded bg-stone-800 px-2 py-0.5 text-amber-200">{entry.item.stat}</span>}
             {entry.item.weight > 0 && <span className="rounded bg-stone-800 px-2 py-0.5 text-stone-300">⚖️ {String(entry.item.weight).replace('.', ',')} kg</span>}
+            {entry.item.price > 0 && <span className="rounded bg-stone-800 px-2 py-0.5 text-yellow-200">💰 {formatPrice(entry.item.price)}</span>}
             {entry.item.duration && <span className="rounded bg-stone-800 px-2 py-0.5 text-stone-300">⏳ {entry.item.duration}</span>}
           </div>
           <RichText text={entry.item.description} />
