@@ -129,20 +129,22 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
         </button>
       </div>
 
-      <div className="flex gap-2 border-b border-stone-800">
+      {/* Reiter: am Handy 4 gleich breite Kacheln (Symbol über Text), ab Tablet eine Zeile */}
+      <div className="grid grid-cols-4 border-b border-stone-800 sm:flex sm:gap-2">
         {[
-          ['fog', '🌫️ Nebel'],
-          ['rooms', `🏠 Räume (${rooms.length})`],
-          ['grid', '📐 Raster'],
-          ...(tokenApi ? [['figures', `⚔️ Figuren & Kampf (${mapTokens.length})`]] : []),
-        ].map(([key, label]) => (
+          ['fog', '🌫️', 'Nebel'],
+          ['rooms', '🏠', `Räume (${rooms.length})`],
+          ['grid', '📐', 'Raster'],
+          ...(tokenApi ? [['figures', '⚔️', <><span className="hidden sm:inline">Figuren & </span>Kampf ({mapTokens.length})</>]] : []),
+        ].map(([key, icon, label]) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === key ? 'border-amber-500 text-amber-200' : 'border-transparent text-stone-400 hover:text-stone-200'}`}
+            className={`-mb-px flex min-w-0 flex-col items-center gap-0.5 border-b-2 px-1 py-2 text-xs font-medium sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${tab === key ? 'border-amber-500 text-amber-200' : 'border-transparent text-stone-400 hover:text-stone-200'}`}
           >
-            {label}
+            <span aria-hidden className="text-base sm:text-sm">{icon}</span>
+            <span className="whitespace-nowrap">{label}</span>
           </button>
         ))}
       </div>
@@ -223,11 +225,13 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
           {/* Entwurf: erst einzeichnen, dann freigeben */}
           {pending.length > 0 ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-emerald-600/70 bg-emerald-950/30 p-3">
-              <p className="min-w-0 flex-1 text-sm text-emerald-100">
+              <p className="min-w-0 basis-full text-sm text-emerald-100 sm:basis-0 sm:flex-1">
                 🟢 <b>{pending.length} {pending.length === 1 ? 'Bereich' : 'Bereiche'} im Entwurf</b> – die Spieler sehen {pending.length === 1 ? 'ihn' : 'sie'} noch nicht.
               </p>
-              <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={() => setPending([])}>✕ Verwerfen</button>
-              <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={release}>☀️ Freigeben</button>
+              <div className="flex w-full gap-2 sm:w-auto">
+                <button type="button" className="btn-ghost flex-1 whitespace-nowrap px-3 py-2 text-sm sm:flex-none" onClick={() => setPending([])}>✕ Verwerfen</button>
+                <button type="button" className="btn-primary flex-1 whitespace-nowrap px-4 py-2 text-sm sm:flex-none" onClick={release}>☀️ Freigeben</button>
+              </div>
             </div>
           ) : (
             mode === 'reveal' && !playerView && (
