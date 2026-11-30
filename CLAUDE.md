@@ -20,7 +20,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   `GameNav.jsx` = obere Navigation einer Runde (nur PC), `BottomNav.jsx` = feste Leiste unten am Handy auf **jeder** Seite
   (in einer Runde deren Bereiche, sonst Start/Letzte Runde/Kompendium/Werkstatt; Tabs aus `src/lib/roundTabs.js`;
   schwebende Elemente mit Klasse `above-bottom-nav`), `Collapsible.jsx` = aufklappbarer Bereich (Bibliothek: standardmäßig zu),
-  `GiftNotifier.jsx` = globale Einblendung bei neuen Zuteilungen)
+  `GiftNotifier.jsx` = globale Einblendung bei neuen Zuteilungen, `AppTour.jsx` = App-Rundgang (Texte in `src/data/tour.js`,
+  Bilder in `public/tour/*.jpg`; öffnet beim ersten Besuch, sonst ❓ oben rechts / Profil-Menü, `openTour()`))
 - `src/data/srd.js` – Regeldaten (Völker, Klassen, Fertigkeiten, Rüstungen …); `src/lib/character.js` – alle Berechnungen
   (`deriveCharacter(row)`, TP-Aufschlüsselung `hpBreakdown` → `character/HpBreakdown.jsx`). Abgeleitete Werte (TP-Maximum, RK, Boni) werden **nie** gespeichert, sondern immer berechnet.
 - `src/data/catalog.js` – Vorschlagskatalog für die Bibliothek (`searchCatalog(type, text)`); Einträge mit `stat`

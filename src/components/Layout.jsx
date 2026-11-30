@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth'
 import GiftNotifier from './GiftNotifier'
 import GameLogNotifier from './GameLogNotifier'
 import BottomNav from './BottomNav'
+import AppTour, { openTour } from './AppTour'
 import FeedbackButton from './feedback/FeedbackButton'
 import InstallAppButton from './InstallApp'
 import Modal from './Modal'
@@ -24,11 +25,20 @@ export default function Layout({ children }) {
     >
       <div className="min-h-screen">
         <header className="relative z-30 border-b border-amber-900/30 bg-stone-950/60 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3 sm:gap-6 sm:py-4">
-            <Link to="/" className="title flex shrink-0 items-center gap-2 text-xl sm:text-2xl">
+          <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3 sm:gap-6 sm:py-4">
+            <Link to="/" className="title flex shrink-0 items-center gap-2 text-lg sm:text-2xl">
               <span aria-hidden>🐉</span> Dungeon Lobby
             </Link>
             <SearchBar />
+            <button
+              type="button"
+              onClick={openTour}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-700 text-lg text-stone-300 transition hover:border-amber-600 hover:text-amber-200"
+              title="App-Rundgang"
+              aria-label="App-Rundgang starten"
+            >
+              ❓
+            </button>
             <UserMenu />
           </div>
         </header>
@@ -39,6 +49,7 @@ export default function Layout({ children }) {
         <FeedbackButton />
         <ConfirmHost />
         <BottomNav />
+        <AppTour />
       </div>
     </CompendiumProvider>
   )
@@ -143,6 +154,9 @@ function UserMenu() {
           <Link to="/werkstatt" role="menuitem" onClick={() => setIsOpen(false)} className="block px-4 py-2.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-amber-200">
             🛠️ Spielleiter-Werkstatt
           </Link>
+          <button type="button" role="menuitem" onClick={() => { setIsOpen(false); openTour() }} className="block w-full px-4 py-2.5 text-left text-sm text-stone-300 hover:bg-stone-800 hover:text-amber-200">
+            🎓 App-Rundgang
+          </button>
           <Link to="/feedback" role="menuitem" onClick={() => setIsOpen(false)} className="block px-4 py-2.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-amber-200">
             💬 Feedback
           </Link>
