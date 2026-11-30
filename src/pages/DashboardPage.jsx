@@ -3,11 +3,19 @@ import { useLocation, useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { translateError } from '../lib/errors'
-import { shortRaceName } from '../lib/party'
-import { CLASSES, RACES, byKey } from '../data/srd'
+import { hpStatus } from '../lib/party'
+import { lastGameId } from '../lib/roundTabs'
+import { CLASSES, byKey } from '../data/srd'
 import Avatar from '../components/Avatar'
-import AreaTile from '../components/AreaTile'
+import Modal from '../components/Modal'
 
+/**
+ * Startseite – bewusst ruhig:
+ *  1. kleine Begrüßung
+ *  2. „Weiterspielen“: eine große Karte für die zuletzt besuchte Runde
+ *  3. Umschalter Runden | Helden als schmale Listen
+ *  4. zwei Knöpfe „Runde erstellen“ / „Beitreten“ (Formular als Pop-up)
+ */
 export default function DashboardPage() {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -18,6 +26,9 @@ export default function DashboardPage() {
   const [listError, setListError] = useState('')
   const [hour] = useState(() => new Date().getHours()) // für die Begrüßung
   const [heroes, setHeroes] = useState(null) // alle meine Charaktere (mit und ohne Runde)
+  const [activeMaps, setActiveMaps] = useState({}) // game_id → Name der gezeigten Karte
+  const [tab, setTab] = useState('games') // 'games' | 'heroes'
+  const [dialog, setDialog] = useState(null) // 'create' | 'join'
 
   // Alle Runden, in denen ich Mitglied bin – inkl. meiner Rolle, meinem Helden und der Spielerzahl
   const loadGames = useCallback(async () => {
@@ -35,16 +46,18 @@ export default function DashboardPage() {
       .map((row) => ({ ...row.games, role: row.role }))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
     const ids = list.map((g) => g.id)
-    const [{ data: heroes }, { data: members }] = ids.length
+    const [{ data: cards }, { data: members }, { data: maps }] = ids.length
       ? await Promise.all([
-          supabase.from('party_cards').select('game_id, name, avatar_url, level, race, class').eq('user_id', profile.id).in('game_id', ids),
+          supabase.from('party_cards').select('game_id, character_id, name, avatar_url, level, race, class, hp_percent').eq('user_id', profile.id).in('game_id', ids),
           supabase.from('game_members').select('game_id, role').in('game_id', ids),
+          supabase.from('battle_maps').select('game_id, name').eq('active', true).in('game_id', ids),
         ])
-      : [{ data: [] }, { data: [] }]
+      : [{ data: [] }, { data: [] }, { data: [] }]
+    setActiveMaps(Object.fromEntries((maps ?? []).map((m) => [m.game_id, m.name])))
     setGames(
       list.map((g) => ({
         ...g,
-        hero: heroes?.find((h) => h.game_id === g.id) ?? null,
+        hero: cards?.find((h) => h.game_id === g.id) ?? null,
         playerCount: members?.filter((m) => m.game_id === g.id && m.role !== 'gm').length ?? 0,
       }))
     )
@@ -60,176 +73,195 @@ export default function DashboardPage() {
       .then(({ data }) => setHeroes(data ?? []))
   }, [loadGames, profile.id])
 
-  const greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Willkommen zurück' : 'Guten Abend'
-  const hasGames = games?.length > 0
-
-  const newAdventure = (
-    <section className="space-y-3">
-      <h2 className="title px-1 text-2xl">✨ Neues Abenteuer</h2>
-      <div className="grid gap-4 md:grid-cols-2">
-        <CreateGameCard onCreated={(game) => navigate(`/runde/${game.id}/hausregeln?start=1`)} />
-        <JoinGameCard onJoined={(game) => navigate(`/runde/${game.id}`)} />
-      </div>
-    </section>
-  )
+  const greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend'
+  // „Weiterspielen“: zuletzt besuchte Runde, sonst die neueste
+  const last = lastGameId()
+  const current = games?.find((g) => g.id === last) ?? games?.[0] ?? null
+  const others = games?.filter((g) => g.id !== current?.id) ?? []
+  // Noch keine Runden, aber Helden? Dann gleich die Helden zeigen
+  const shownTab = tab === 'games' && games?.length === 0 && heroes?.length ? 'heroes' : tab
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {notice && <p className="alert-info">{notice}</p>}
+      {listError && <p className="alert-error">{listError}</p>}
 
-      {/* ---------- Begrüßung ---------- */}
-      <header className="relative overflow-hidden rounded-2xl border border-amber-900/40 bg-gradient-to-br from-amber-950/50 via-stone-900/80 to-violet-950/40 px-5 py-7 shadow-2xl shadow-black/50 sm:px-8 sm:py-9">
-        <span className="pointer-events-none absolute -bottom-8 -right-4 select-none text-[10rem] leading-none opacity-[0.07]" aria-hidden>🐉</span>
-        <p className="relative text-xs uppercase tracking-[0.3em] text-amber-500/80">{greeting}</p>
-        <h1 className="title relative mt-1 break-words text-3xl sm:text-5xl">{profile.username}</h1>
-        <div className="relative mt-3 flex items-center gap-3" aria-hidden>
-          <span className="h-px flex-1 bg-gradient-to-r from-amber-600/60 to-transparent" />
-          <span className="text-amber-600/70">✦</span>
-          <span className="h-px flex-1 bg-gradient-to-l from-amber-600/60 to-transparent" />
-        </div>
-        <p className="relative mt-3 max-w-xl text-stone-300">
-          {hasGames ? 'Deine Gefährten warten schon. Wohin führt euch die Reise heute?' : 'Dein Abenteuer beginnt hier: Leite eine eigene Runde oder tritt der Runde deiner Freunde bei.'}
-        </p>
-      </header>
+      {/* 1. Begrüßung */}
+      <p className="font-display text-2xl text-stone-200">
+        {greeting}, <span className="text-amber-200">{profile.username}</span>
+      </p>
 
-      {/* Ohne Runden: zuerst erstellen/beitreten */}
-      {games?.length === 0 && newAdventure}
-
-      {/* ---------- Meine Runden ---------- */}
-      {(hasGames || games === null || listError) && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="title text-2xl">🏰 Meine Runden</h2>
-            <button onClick={loadGames} className="btn-ghost px-3 py-1.5" title="Neu laden" aria-label="Neu laden">↻</button>
+      {/* 2. Weiterspielen */}
+      {games === null ? (
+        <div className="skeleton h-48 rounded-2xl" />
+      ) : current ? (
+        <ContinueCard game={current} mapName={activeMaps[current.id]} onOpen={() => navigate(`/runde/${current.id}`)} />
+      ) : (
+        <section className="rounded-2xl border border-amber-900/40 bg-gradient-to-br from-amber-950/40 via-stone-900/80 to-violet-950/30 p-6 text-center">
+          <p className="text-5xl" aria-hidden>🐉</p>
+          <h1 className="title mt-2 text-2xl">Dein Abenteuer beginnt hier</h1>
+          <p className="mx-auto mt-1 max-w-sm text-stone-400">Tritt der Runde deiner Freunde bei oder leite eine eigene.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" className="btn-primary" onClick={() => setDialog('join')}>🔑 Runde beitreten</button>
+            <button type="button" className="btn-ghost" onClick={() => setDialog('create')}>＋ Runde erstellen</button>
           </div>
-          {listError && <p className="alert-error">{listError}</p>}
-          {games === null && !listError ? (
-            <p className="text-stone-400">Lade Runden …</p>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {games?.map((game) => (
-                <li key={game.id}>
-                  <GameTile game={game} onOpen={() => navigate(`/runde/${game.id}`)} />
+        </section>
+      )}
+
+      {/* 3. Runden | Helden */}
+      {games !== null && (games.length > 0 || heroes?.length > 0) && (
+        <section className="space-y-3">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-stone-900/80 p-1">
+            {[
+              ['games', `Runden`, games.length],
+              ['heroes', `Helden`, heroes?.length ?? 0],
+            ].map(([key, label, n]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`rounded-lg py-2 text-sm font-semibold transition ${shownTab === key ? 'bg-stone-700 text-amber-200' : 'text-stone-400 hover:text-stone-200'}`}
+              >
+                {label} <span className="font-normal text-stone-500">{n}</span>
+              </button>
+            ))}
+          </div>
+
+          {shownTab === 'games' ? (
+            <ul className="divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800 bg-stone-900/60">
+              {(current ? [current, ...others] : others).map((g) => (
+                <li key={g.id}>
+                  <GameRow game={g} onOpen={() => navigate(`/runde/${g.id}`)} />
                 </li>
               ))}
+              {games.length === 0 && <li className="p-4 text-center text-sm text-stone-500">Noch keine Runden.</li>}
+            </ul>
+          ) : (
+            <ul className="divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-800 bg-stone-900/60">
+              {(heroes ?? []).map((h) => (
+                <li key={h.id}>
+                  <HeroRow hero={h} onOpen={() => navigate(h.game_id ? `/runde/${h.game_id}/charakter/${h.id}` : `/helden/${h.id}`)} />
+                </li>
+              ))}
+              <li>
+                <button type="button" onClick={() => navigate('/helden/neu')} className="flex w-full items-center gap-3 px-4 py-3 text-left text-violet-200 transition hover:bg-stone-800/60">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-violet-700 text-lg" aria-hidden>＋</span>
+                  <span className="flex-1">
+                    <span className="block font-semibold">Neuer Held</span>
+                    <span className="block text-xs text-stone-500">auch ohne Runde – mitbringen kannst du ihn später</span>
+                  </span>
+                </button>
+              </li>
             </ul>
           )}
         </section>
       )}
 
-      {/* ---------- Meine Helden ---------- */}
-      {heroes !== null && (
-        <section className="space-y-3">
-          <div className="flex items-end justify-between gap-3 px-1">
-            <h2 className="title text-2xl">🧝 Meine Helden</h2>
-            <span className="text-xs text-stone-500">{heroes.length ? 'Ein Held ist immer in höchstens einer Runde' : ''}</span>
-          </div>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {heroes.map((h) => (
-              <li key={h.id}>
-                <HeroTile hero={h} onOpen={() => navigate(h.game_id ? `/runde/${h.game_id}/charakter/${h.id}` : `/helden/${h.id}`)} />
-              </li>
-            ))}
-            <li>
-              <button
-                type="button"
-                onClick={() => navigate('/helden/neu')}
-                className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-violet-800/70 p-4 text-violet-200 transition hover:border-violet-500 hover:bg-violet-950/30"
-              >
-                <span className="text-4xl" aria-hidden>✨</span>
-                <span className="font-display font-bold">Neuer Held</span>
-                <span className="text-center text-xs text-stone-500">auch ohne Runde – mitbringen kannst du ihn später</span>
-              </button>
-            </li>
-          </ul>
-        </section>
+      {/* 4. Neue Runde */}
+      {games?.length > 0 && (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn-ghost justify-center py-3" onClick={() => setDialog('create')}>＋ Runde erstellen</button>
+          <button type="button" className="btn-ghost justify-center py-3" onClick={() => setDialog('join')}>🔑 Beitreten</button>
+        </div>
       )}
 
-      {hasGames && newAdventure}
-
-      {/* ---------- Werkzeuge ---------- */}
-      <section className="space-y-3">
-        <h2 className="title px-1 text-2xl">🧭 Werkzeuge</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          <AreaTile to="/kompendium" icon="📖" title="Kompendium" text="Regeln, Zauber, Monster & Hausregeln" />
-          <AreaTile to="/werkstatt" icon="🛠️" title="Spielleiter-Werkstatt" text="Abenteuer in Ruhe vorbereiten" />
-        </div>
-      </section>
+      {dialog && (
+        <Modal onClose={() => setDialog(null)}>
+          {dialog === 'create' ? (
+            <CreateGameCard onCreated={(game) => navigate(`/runde/${game.id}/hausregeln?start=1`)} />
+          ) : (
+            <JoinGameCard onJoined={(game) => navigate(`/runde/${game.id}`)} />
+          )}
+        </Modal>
+      )}
     </div>
   )
 }
 
-// Kachel eines Helden in „Meine Helden“
-function HeroTile({ hero, onOpen }) {
-  const line = [byKey(CLASSES, hero.class)?.name, `Stufe ${hero.level}`].filter(Boolean).join(' · ')
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-stone-800 bg-stone-900/70 p-4 text-center shadow-lg shadow-black/40 transition hover:-translate-y-0.5 hover:border-violet-500"
-    >
-      <Avatar name={hero.name} src={hero.avatar_url} cls={hero.class} size="lg" />
-      <div className="w-full min-w-0">
-        <p className="truncate font-display font-bold text-stone-100 group-hover:text-amber-200">{hero.name}</p>
-        <p className="truncate text-xs text-violet-300">{line}</p>
-      </div>
-      <p className={`mt-auto w-full truncate rounded-full px-2 py-0.5 text-xs ${hero.game_id ? 'bg-emerald-950/50 text-emerald-300' : 'bg-stone-800 text-stone-400'}`}>
-        {hero.game_id ? `📍 ${hero.games?.name ?? 'in einer Runde'}` : '📖 bereit für ein Abenteuer'}
-      </p>
-    </button>
-  )
-}
-
-// Kachel einer Runde: Name, Rolle, mein Held (bzw. Spielerzahl beim Spielleiter)
-function GameTile({ game, onOpen }) {
+// Große Karte „Weiterspielen“
+function ContinueCard({ game, mapName, onOpen }) {
   const isGM = game.role === 'gm'
   const hero = game.hero
-  const heroLine = hero
-    ? [shortRaceName(byKey(RACES, hero.race)?.name), byKey(CLASSES, hero.class)?.name, `Stufe ${hero.level}`].filter(Boolean).join(' · ')
-    : ''
+  const hp = hero ? hpStatus(hero.hp_percent) : null
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={`group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border text-left shadow-xl shadow-black/40 transition hover:-translate-y-0.5 ${
-        isGM ? 'border-amber-800/60 bg-stone-900/80 hover:border-amber-500' : 'border-violet-900/60 bg-stone-900/80 hover:border-violet-500'
-      }`}
+      className="group relative block w-full overflow-hidden rounded-2xl border border-amber-800/50 bg-gradient-to-br from-amber-950/50 via-stone-900/90 to-violet-950/40 p-5 text-left shadow-2xl shadow-black/50 transition hover:border-amber-500"
     >
-      {/* Farbiger Kopf */}
-      <div className={`relative px-5 pb-4 pt-5 ${isGM ? 'bg-gradient-to-br from-amber-900/50 to-transparent' : 'bg-gradient-to-br from-violet-900/50 to-transparent'}`}>
-        <span className="pointer-events-none absolute right-3 top-2 text-5xl opacity-15" aria-hidden>{isGM ? '📜' : '⚔️'}</span>
-        <span className={isGM ? 'badge-gm' : 'badge-player'}>{isGM ? '📜 Spielleiter' : '🗡️ Spieler'}</span>
-        <p className="title mt-2 break-words pr-10 text-2xl group-hover:text-amber-100">{game.name}</p>
-      </div>
-      {/* Inhalt */}
-      <div className="flex flex-1 items-center gap-3 border-t border-stone-800/80 px-5 py-4">
+      <span className="pointer-events-none absolute -bottom-6 -right-4 select-none text-[8rem] leading-none opacity-[0.06]" aria-hidden>🐉</span>
+      <p className="relative text-xs font-semibold uppercase tracking-[0.25em] text-amber-500/90">▶ Weiterspielen</p>
+      <h1 className="title relative mt-1 break-words text-2xl sm:text-3xl">{game.name}</h1>
+
+      <div className="relative mt-4 flex items-center gap-3">
         {isGM ? (
           <>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-950/60 text-xl" aria-hidden>👥</span>
-            <p className="min-w-0 flex-1 text-sm text-stone-300">
-              {game.playerCount === 0 ? 'Noch keine Spieler – teile den Code!' : `${game.playerCount} Spieler in deiner Gruppe`}
-            </p>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-900/50 text-2xl" aria-hidden>📜</span>
+            <p className="text-sm text-stone-300">Du leitest diese Runde · {game.playerCount} Spieler</p>
           </>
         ) : hero ? (
           <>
-            <Avatar name={hero.name} src={hero.avatar_url} cls={hero.class} />
+            <Avatar name={hero.name} src={hero.avatar_url} cls={hero.class} size="lg" />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-stone-100">{hero.name}</p>
-              <p className="truncate text-xs text-violet-300">{heroLine}</p>
+              <p className="text-xs text-violet-300">{byKey(CLASSES, hero.class)?.name} · Stufe {hero.level}</p>
+              <div className="mt-1.5 h-1.5 max-w-48 overflow-hidden rounded-full bg-stone-800" title={hp.label}>
+                <div className={`h-full ${hp.bar}`} style={{ width: `${hero.hp_percent ?? 100}%` }} />
+              </div>
             </div>
           </>
         ) : (
           <>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-violet-700 text-xl" aria-hidden>🧝</span>
-            <p className="min-w-0 flex-1 text-sm text-violet-200">Noch kein Held – jetzt erschaffen!</p>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-violet-700 text-2xl" aria-hidden>🧝</span>
+            <p className="text-sm text-violet-200">Noch kein Held – jetzt erschaffen oder mitbringen</p>
           </>
         )}
-        <span className="text-xl text-stone-600 transition group-hover:translate-x-1 group-hover:text-amber-400" aria-hidden>→</span>
       </div>
-      <div className="flex items-center justify-between border-t border-stone-800/80 px-5 py-2 text-xs text-stone-500">
-        <span>seit {new Date(game.created_at).toLocaleDateString('de-DE')}</span>
-        <span className="font-mono tracking-widest text-stone-400">🔑 {game.invite_code}</span>
+
+      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-stone-400">{mapName ? <span className="text-emerald-300">🗺️ Gezeigt: {mapName}</span> : ' '}</p>
+        <span className="btn-primary px-4 py-2 text-sm">Zur Runde →</span>
       </div>
+    </button>
+  )
+}
+
+// Schmale Zeile einer Runde
+function GameRow({ game, onOpen }) {
+  const isGM = game.role === 'gm'
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-800/60">
+      {game.hero ? (
+        <Avatar name={game.hero.name} src={game.hero.avatar_url} cls={game.hero.class} />
+      ) : (
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg ${isGM ? 'bg-amber-900/50' : 'bg-stone-800'}`} aria-hidden>
+          {isGM ? '📜' : '🏰'}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-stone-100">{game.name}</span>
+        <span className="block truncate text-xs text-stone-500">
+          {isGM ? `Spielleiter · ${game.playerCount} Spieler` : game.hero ? `${game.hero.name} · Stufe ${game.hero.level}` : 'Spieler · noch kein Held'}
+        </span>
+      </span>
+      <span className="text-stone-600" aria-hidden>›</span>
+    </button>
+  )
+}
+
+// Schmale Zeile eines Helden
+function HeroRow({ hero, onOpen }) {
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-stone-800/60">
+      <Avatar name={hero.name} src={hero.avatar_url} cls={hero.class} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold text-stone-100">{hero.name}</span>
+        <span className="block truncate text-xs text-stone-500">
+          {byKey(CLASSES, hero.class)?.name} · Stufe {hero.level} ·{' '}
+          {hero.game_id ? <span className="text-emerald-400">📍 {hero.games?.name ?? 'in einer Runde'}</span> : 'frei'}
+        </span>
+      </span>
+      <span className="text-stone-600" aria-hidden>›</span>
     </button>
   )
 }
@@ -250,9 +282,9 @@ function CreateGameCard({ onCreated }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card flex flex-col gap-4 border-amber-800/50">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <h3 className="title text-xl">📜 Runde leiten</h3>
+        <h2 className="title pr-8 text-2xl">📜 Runde leiten</h2>
         <p className="mt-1 text-sm text-stone-400">
           Du wirst Spielleiter und bekommst einen 6-stelligen Einladungscode für deine Gruppe.
         </p>
@@ -266,6 +298,7 @@ function CreateGameCard({ onCreated }) {
           onChange={(e) => setName(e.target.value)}
           placeholder="z. B. Der Fluch von Schwarzstein"
           maxLength={80}
+          autoFocus
           required
         />
       </div>
@@ -293,9 +326,9 @@ function JoinGameCard({ onJoined }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card flex flex-col gap-4 border-violet-800/50">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div>
-        <h3 className="title text-xl">🗡️ Runde beitreten</h3>
+        <h2 className="title pr-8 text-2xl">🔑 Runde beitreten</h2>
         <p className="mt-1 text-sm text-stone-400">Gib den Code ein, den dir dein Spielleiter gegeben hat.</p>
       </div>
       <div>
@@ -308,6 +341,7 @@ function JoinGameCard({ onJoined }) {
           placeholder="ABC123"
           maxLength={6}
           autoComplete="off"
+          autoFocus
           required
         />
       </div>
