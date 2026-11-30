@@ -17,6 +17,7 @@ import { formatKg, itemWeight, totalWeight } from '../lib/inventory'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
 import Collapsible from '../components/Collapsible'
+import { ask } from '../lib/confirm'
 
 export default function LibraryPage() {
   const { gameId } = useParams()
@@ -126,6 +127,15 @@ function Library({ gameId }) {
 
   async function toggleVisibility(item) {
     const visibility = item.visibility === 'all' ? 'hidden' : 'all'
+    // Freischalten zeigt den Eintrag sofort allen Spielern → lieber nachfragen (Verstecken ist ungefährlich)
+    if (
+      visibility === 'all' &&
+      !(await ask(`„${item.name}“ für alle Spieler freischalten? Alle sehen den Eintrag dann sofort in ihrer Bibliothek.`, {
+        title: 'Für alle freischalten?',
+        confirmLabel: '👁️ Freischalten',
+      }))
+    )
+      return
     setItems((list) => list.map((i) => (i.id === item.id ? { ...i, visibility } : i)))
     const { error } = await supabase.from('library_items').update({ visibility }).eq('id', item.id)
     if (error) setError(translateError(error.message))

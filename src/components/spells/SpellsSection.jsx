@@ -7,6 +7,7 @@ import InfoTip from '../compendium/InfoTip'
 import SpellDetails, { SpellTags } from './SpellDetails'
 import SpellManager from './SpellManager'
 import CastDialog from './CastDialog'
+import { ask } from '../../lib/confirm'
 
 /**
  * Bereich "Zauber" auf dem Charakterbogen.
@@ -73,7 +74,7 @@ export default function SpellsSection({ character, derived, canEdit, onSave }) {
               {rules.pact ? `Paktmagie: Plätze vom Grad ${rules.pact.level} – kommen nach jeder kurzen Rast zurück` : 'Zauberplätze – kommen nach einer langen Rast zurück'}
             </p>
             {canEdit && rules.shortRestSlots && (
-              <button type="button" className="btn-ghost px-3 py-1 text-xs" onClick={() => saveSpells({ ...spells, slotsUsed: {} })}>
+              <button type="button" className="btn-ghost px-3 py-1 text-xs" onClick={async () => (await ask('Kurze Rast: Deine Paktmagie-Zauberplätze kommen zurück.', { title: 'Kurze Rast machen?', confirmLabel: '☀️ Kurze Rast' })) && saveSpells({ ...spells, slotsUsed: {} })}>
                 ☀️ Kurze Rast
               </button>
             )}

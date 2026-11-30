@@ -52,6 +52,17 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
 
   async function save() {
     setError('')
+    // Wird etwas neu für Spieler sichtbar? Dann vorher nachfragen
+    const newlyPublic = visibility === 'all' && (item?.visibility ?? 'hidden') !== 'all'
+    const newPlayers = players.filter((p) => assigned.includes(p.user_id) && !assignedUserIds.includes(p.user_id))
+    if (newlyPublic || newPlayers.length) {
+      const who = newlyPublic ? 'alle Spieler' : newPlayers.map((p) => p.short ?? p.label).join(', ')
+      const ok = await ask(`Nach dem Speichern sehen ${who} „${name.trim() || 'diesen Eintrag'}“ sofort.`, {
+        title: 'Für Spieler freigeben?',
+        confirmLabel: '👁️ Speichern & freigeben',
+      })
+      if (!ok) return
+    }
     setSaving(true)
     try {
       const id = item?.id ?? crypto.randomUUID()

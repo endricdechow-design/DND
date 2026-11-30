@@ -536,7 +536,8 @@ function HitPoints({ character, hpMax, abilities, levelUps, canEdit, onSave }) {
           <button className="btn-ghost" onClick={setTemp} title="Temporäre TP auf diesen Wert setzen">🛡️ Temp. TP</button>
           <button
             className="btn-ghost sm:ml-auto"
-            onClick={() =>
+            onClick={async () =>
+              (await ask('Lange Rast: Trefferpunkte werden voll aufgefüllt, temporäre TP entfernt und alle Zauberplätze kommen zurück.', { title: 'Lange Rast machen?', confirmLabel: '🌙 Lange Rast' })) &&
               onSave({
                 hp_current: hpMax,
                 hp_temp: 0,

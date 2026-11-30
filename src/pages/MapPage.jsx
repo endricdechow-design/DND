@@ -128,6 +128,16 @@ function Maps({ gameId }) {
   }
 
   async function show(map, active) {
+    if (active) {
+      const other = maps.find((m) => m.active && m.id !== map.id)
+      const ok = await ask(
+        other
+          ? `Die Spieler und der Tisch-Bildschirm wechseln sofort von „${other.name}“ zu „${map.name}“ (nur aufgedeckte Bereiche sind sichtbar).`
+          : `Die Spieler und der Tisch-Bildschirm sehen „${map.name}“ sofort (nur aufgedeckte Bereiche sind sichtbar).`,
+        { title: 'Karte den Spielern zeigen?', confirmLabel: '👁️ Zeigen' }
+      )
+      if (!ok) return
+    }
     setMaps((list) => list.map((m) => ({ ...m, active: active ? m.id === map.id : false })))
     const { error } = await supabase.rpc('show_battle_map', { p_game_id: gameId, p_map_id: active ? map.id : null })
     if (error) setError(translateError(error.message))
