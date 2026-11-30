@@ -6,7 +6,7 @@ import { translateError } from '../lib/errors'
 import { hpStatus, shortRaceName } from '../lib/party'
 import { CLASSES, RACES, byKey } from '../data/srd'
 import Avatar from '../components/Avatar'
-import AreaTile from '../components/AreaTile'
+import ListRow, { List, RowIcon } from '../components/ListRow'
 import XpDialog from '../components/party/XpDialog'
 import { formatXp, xpProgress } from '../data/levels'
 import Modal from '../components/Modal'
@@ -204,140 +204,130 @@ function Lobby({ gameId }) {
     <div className="space-y-6">
       <GameNav gameId={gameId} />
 
-      {/* ---------- Kopf: Name der Runde ---------- */}
-      <header className="relative overflow-hidden rounded-2xl border border-amber-900/40 bg-gradient-to-br from-amber-950/50 via-stone-900/80 to-violet-950/40 px-5 py-6 shadow-2xl shadow-black/50 sm:px-8">
-        <span className="pointer-events-none absolute -right-6 -top-10 select-none text-[9rem] leading-none opacity-[0.07]" aria-hidden>🐉</span>
-        <div className="relative flex flex-wrap items-center gap-2 text-xs">
-          <span className={isGM ? 'badge-gm' : 'badge-player'}>{isGM ? '📜 Du leitest diese Runde' : '🗡️ Du bist Spieler'}</span>
-          <span className="flex items-center gap-1.5 rounded-full bg-stone-950/50 px-2.5 py-0.5 text-stone-400">
+      {/* ---------- Kopf: Name der Runde (schlicht) ---------- */}
+      <header>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className={isGM ? 'badge-gm' : 'badge-player'}>{isGM ? '📜 Du leitest diese Runde' : '🗡️ Spieler'}</span>
+          <span className="flex items-center gap-1.5 text-stone-500">
             <span className={`h-2 w-2 rounded-full ${live ? 'animate-pulse bg-emerald-400' : 'bg-stone-600'}`} />
             {live ? 'Live' : 'Verbinde …'}
           </span>
         </div>
-        <h1 className="title relative mt-2 break-words text-3xl sm:text-5xl">{game.name}</h1>
-        <div className="relative mt-3 flex items-center gap-3" aria-hidden>
-          <span className="h-px flex-1 bg-gradient-to-r from-amber-600/60 to-transparent" />
-          <span className="text-amber-600/70">✦</span>
-          <span className="h-px flex-1 bg-gradient-to-l from-amber-600/60 to-transparent" />
-        </div>
-        <p className="relative mt-3 text-sm text-stone-400">
+        <h1 className="title mt-1 break-words text-3xl">{game.name}</h1>
+        <p className="mt-0.5 text-sm text-stone-500">
           {players.length === 0 ? 'Noch keine Gefährten' : `${players.length} ${players.length === 1 ? 'Gefährte' : 'Gefährten'}`}
-          {gm && <> · Spielleiter: <span className="text-amber-300">{gm.profiles?.username ?? 'Unbekannt'}</span></>}
+          {gm && <> · Spielleiter: <span className="text-stone-300">{gm.profiles?.username ?? 'Unbekannt'}</span></>}
         </p>
       </header>
 
       {error && <p className="alert-error">{error}</p>}
       {notice && <p className="alert-info">{notice}</p>}
 
-      {/* ---------- 1. Mein Held (Spieler) bzw. Spielleiter-Tisch ---------- */}
+      {/* ---------- 1. Mein Held / Spielleiter ---------- */}
       {isGM ? (
-        <section className="card space-y-4 p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="title text-2xl">📜 Spielleiter-Tisch</h2>
-            <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={() => setAwarding(true)}>✨ EP verteilen</button>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <AreaTile to={`/runde/${gameId}/karte`} icon="🗺️" title="Karte" text={activeMap ? `Gezeigt: ${activeMap.name}` : 'Nebelkarten & Tisch-Bildschirm'} highlight={!!activeMap} />
-            <AreaTile
-              to={`/runde/${gameId}/bibliothek`}
-              icon="📚"
-              title="Bibliothek"
-              text="Gegenstände, Handouts & Effekte"
-              badge={openFinds > 0 ? `🔍 ${openFinds} ${openFinds === 1 ? 'offener Fund' : 'offene Funde'}` : null}
-            />
-            <AreaTile to={`/runde/${gameId}/hausregeln`} icon="🏠" title="Hausregeln" text={ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'Regel' : 'Regeln'} bei euch am Tisch` : 'Noch keine – jetzt festlegen'} />
-          </div>
-        </section>
+        <button type="button" className="btn-primary w-full py-3" onClick={() => setAwarding(true)}>✨ EP verteilen</button>
       ) : myCard ? (
         <HeroCard card={myCard} xp={myXp} subtitle={raceClass(myCard)} gameId={gameId} onDetails={() => setSelectedId(myCard.character_id)} />
       ) : (
-        <section className="card relative overflow-hidden text-center">
-          <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgb(245_158_11/0.18),transparent_60%)]" aria-hidden />
-          <div className="relative space-y-3 py-4">
-            <div className="text-6xl" aria-hidden>🧝</div>
-            <h2 className="title text-3xl">Erschaffe deinen Helden</h2>
-            <p className="mx-auto max-w-md text-stone-400">Wähle Volk, Klasse und Werte – die App rechnet alles für dich aus.</p>
-            <Link to={`/runde/${gameId}/charakter/neu`} className="btn-primary">✨ Charakter erstellen</Link>
-            {freeHeroes.length > 0 && (
-              <div className="mx-auto max-w-lg space-y-3 border-t border-stone-800 pt-5">
-                <p className="font-display text-lg text-amber-100">… oder bring einen deiner Helden mit</p>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                  {freeHeroes.map((h) => (
-                    <li key={h.id}>
-                      <button
-                        type="button"
-                        onClick={() => bringHero(h)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/50 p-2 pr-3 text-left transition hover:border-violet-500"
-                      >
-                        <Avatar name={h.name} src={h.avatar_url} cls={h.class} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold text-stone-100">{h.name}</span>
-                          <span className="block text-xs text-violet-300">Stufe {h.level}</span>
-                        </span>
-                        <span className="text-sm text-amber-300">mitbringen →</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
+        <section className="rounded-2xl border border-violet-800/50 bg-gradient-to-br from-violet-950/50 to-stone-900/80 p-5 text-center">
+          <p className="text-4xl" aria-hidden>🧝</p>
+          <h2 className="title mt-1 text-2xl">Erschaffe deinen Helden</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-stone-400">Wähle Volk, Klasse und Werte – die App rechnet alles für dich aus.</p>
+          <Link to={`/runde/${gameId}/charakter/neu`} className="btn-primary mt-4">✨ Charakter erstellen</Link>
+          {freeHeroes.length > 0 && (
+            <div className="mt-5 space-y-2 border-t border-stone-800 pt-4 text-left">
+              <p className="text-center text-sm text-stone-400">… oder bring einen deiner Helden mit</p>
+              <List>
+                {freeHeroes.map((h) => (
+                  <li key={h.id}>
+                    <ListRow
+                      icon={<Avatar name={h.name} src={h.avatar_url} cls={h.class} />}
+                      title={h.name}
+                      subtitle={`Stufe ${h.level}`}
+                      right={<span className="text-sm text-amber-300">mitbringen →</span>}
+                      onClick={() => bringHero(h)}
+                    />
+                  </li>
+                ))}
+              </List>
+            </div>
+          )}
         </section>
       )}
 
       {/* ---------- 2. Die Gruppe ---------- */}
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-3 px-1">
-          <h2 className="title text-2xl">{isGM ? '⚔️ Deine Gruppe' : '⚔️ Deine Gefährten'}</h2>
-          {isGM && <span className="hidden text-xs text-stone-500 sm:inline">Antippen für Details & Zustände</span>}
-        </div>
+      <section className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-stone-500">{isGM ? 'Deine Gruppe' : 'Deine Gefährten'}</h2>
         {others.length === 0 ? (
-          <p className="card py-8 text-center text-stone-400">
+          <p className="rounded-xl border border-dashed border-stone-700 p-5 text-center text-sm text-stone-400">
             {isGM ? 'Noch keine Spieler da.' : 'Du bist noch allein unterwegs.'} Teile den Einladungscode unten mit deiner Gruppe!
           </p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <List>
             {others.map((m) => {
               const card = cardOf(m.user_id)
               const name = m.profiles?.username ?? 'Unbekannt'
+              const hp = card ? hpStatus(card.hp_percent) : null
               return (
-                <li key={m.user_id} className="flex flex-col">
-                  <PartyTile card={card} playerName={name} subtitle={card ? raceClass(card) : ''} onClick={card ? () => setSelectedId(card.character_id) : null} />
+                <li key={m.user_id} className="flex items-center">
+                  <div className="min-w-0 flex-1">
+                    <ListRow
+                      icon={card ? <Avatar name={card.name} src={card.avatar_url} cls={card.class} /> : <RowIcon>⏳</RowIcon>}
+                      title={card ? card.name : name}
+                      subtitle={card ? `${raceClass(card)} · Stufe ${card.level} · ${name}` : `${name} · erschafft noch einen Helden`}
+                      right={card ? <ConditionIcons conditions={card.conditions} /> : <span />}
+                      onClick={card ? () => setSelectedId(card.character_id) : undefined}
+                    >
+                      {card && (
+                        <span className="mt-1 block h-1 max-w-40 overflow-hidden rounded-full bg-stone-800" title={hp.label}>
+                          <span className={`block h-full ${hp.bar}`} style={{ width: `${card.hp_percent ?? 100}%` }} />
+                        </span>
+                      )}
+                    </ListRow>
+                  </div>
                   {isGM && (
-                    <button onClick={() => removeMember(m.user_id, name)} className="mt-1 rounded-md px-2 py-1 text-xs text-stone-600 hover:bg-red-950/60 hover:text-red-300">
-                      entfernen
+                    <button onClick={() => removeMember(m.user_id, name)} className="mr-2 rounded-md px-2 py-1 text-stone-600 hover:bg-red-950/60 hover:text-red-300" title={`${name} entfernen`} aria-label={`${name} entfernen`}>
+                      ✕
                     </button>
                   )}
                 </li>
               )
             })}
-          </ul>
+          </List>
         )}
       </section>
 
-      {/* ---------- 3. Bereiche (Spieler) ---------- */}
-      {!isGM && (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <AreaTile to={`/runde/${gameId}/karte`} icon="🗺️" title="Karte" text={activeMap ? `Gerade: ${activeMap.name}` : 'Noch keine Karte gezeigt'} highlight={!!activeMap} />
-          <AreaTile to={`/runde/${gameId}/bibliothek`} icon="🎒" title="Inventar & Bibliothek" text="Gegenstände, Handouts & Effekte" />
-          <AreaTile to={`/runde/${gameId}/hausregeln`} icon="🏠" title="Hausregeln" text={ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'Regel' : 'Regeln'} bei euch am Tisch` : 'Es gelten die normalen Regeln'} />
-        </section>
-      )}
+      {/* ---------- 3. Bereiche der Runde ---------- */}
+      <section className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-stone-500">Bereiche</h2>
+        <List>
+          <li>
+            <ListRow to={`/runde/${gameId}/karte`} icon={<RowIcon tone={activeMap ? 'emerald' : 'stone'}>🗺️</RowIcon>} title="Karte"
+              subtitle={activeMap ? `👁️ Gezeigt: ${activeMap.name}` : isGM ? 'Nebelkarten & Tisch-Bildschirm' : 'Noch keine Karte gezeigt'} highlight={!!activeMap} />
+          </li>
+          <li>
+            <ListRow to={`/runde/${gameId}/bibliothek`} icon={<RowIcon>{isGM ? '📚' : '🎒'}</RowIcon>} title={isGM ? 'Bibliothek' : 'Inventar & Bibliothek'}
+              subtitle="Gegenstände, Handouts & Effekte"
+              right={isGM && openFinds > 0 ? <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-stone-950">🔍 {openFinds}</span> : undefined} />
+          </li>
+          <li>
+            <ListRow to={`/runde/${gameId}/hausregeln`} icon={<RowIcon>🏠</RowIcon>} title="Hausregeln"
+              subtitle={ruleCount ? `${ruleCount} ${ruleCount === 1 ? 'Regel' : 'Regeln'} bei euch am Tisch` : isGM ? 'Noch keine – jetzt festlegen' : 'Es gelten die normalen Regeln'} />
+          </li>
+        </List>
+      </section>
 
       {/* ---------- Einladung + Verlassen ---------- */}
-      <section className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-dashed border-stone-700 p-4 sm:flex-row">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-800 px-4 py-3">
         <div className="flex items-center gap-3">
-          <span className="text-2xl" aria-hidden>🔑</span>
-          <div>
-            <p className="text-xs uppercase tracking-widest text-stone-500">Einladungscode</p>
-            <p className="font-display text-2xl font-bold tracking-[0.25em] text-amber-300">{game.invite_code}</p>
-          </div>
-          <button onClick={copyCode} className="btn-ghost ml-1 px-3 py-1.5">{copied ? '✓ Kopiert' : 'Kopieren'}</button>
+          <span className="text-sm text-stone-500">🔑 Code</span>
+          <span className="font-display text-xl font-bold tracking-[0.2em] text-amber-300">{game.invite_code}</span>
+          <button onClick={copyCode} className="text-sm text-amber-500 hover:text-amber-300">{copied ? '✓ Kopiert' : 'Kopieren'}</button>
         </div>
         {isGM ? (
-          <button onClick={deleteGame} className="text-sm text-stone-500 hover:text-red-300">🗑️ Runde löschen</button>
+          <button onClick={deleteGame} className="text-sm text-stone-600 hover:text-red-300">Runde löschen</button>
         ) : (
-          <button onClick={leaveGame} className="text-sm text-stone-500 hover:text-red-300">🚪 Runde verlassen</button>
+          <button onClick={leaveGame} className="text-sm text-stone-600 hover:text-red-300">Runde verlassen</button>
         )}
       </section>
 
@@ -378,92 +368,45 @@ function HeroCard({ card, xp, subtitle, gameId, onDetails }) {
   const status = hpStatus(card.hp_percent)
   const progress = xp ? xpProgress(xp.xp, xp.level) : null
   return (
-    <section className="relative overflow-hidden rounded-2xl border-2 border-violet-700/50 bg-gradient-to-br from-violet-950/60 via-stone-900/80 to-stone-950 p-5 shadow-2xl shadow-violet-950/40 sm:p-6">
-      <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_30%,rgb(139_92_246/0.25),transparent_55%)]" aria-hidden />
-      <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
-        <button type="button" onClick={onDetails} className="relative shrink-0 rounded-full transition hover:scale-[1.03]" title="Details & Zustände">
-          <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="xl" />
-          <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-600 bg-stone-950 px-3 py-0.5 font-display text-xs font-bold text-amber-300 shadow-lg">
-            Stufe {card.level}
-          </span>
+    <section className="rounded-2xl border border-violet-800/50 bg-gradient-to-br from-violet-950/50 via-stone-900/80 to-stone-950 p-4 sm:p-5">
+      <div className="flex items-center gap-4">
+        <button type="button" onClick={onDetails} className="relative shrink-0 rounded-full" title="Details & Zustände">
+          <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="lg" />
+          <span className="absolute -bottom-1 -right-1 rounded-full border border-amber-600 bg-stone-950 px-1.5 text-xs font-bold text-amber-300">{card.level}</span>
         </button>
-        <div className="w-full min-w-0 flex-1 space-y-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-violet-300/80">Dein Held</p>
-            <h2 className="title break-words text-3xl sm:text-4xl">{card.name}</h2>
-            <p className="text-stone-300">{subtitle}</p>
-          </div>
-          <div className="mx-auto max-w-sm sm:mx-0">
-            <div className="mb-1 flex items-center justify-between text-xs">
-              <span className={status.text}>❤️ {status.label}</span>
-              {card.conditions?.length > 0 && <ConditionIcons conditions={card.conditions} max={5} />}
-            </div>
-            <div className="h-2.5 overflow-hidden rounded-full bg-stone-800">
-              <div className={`h-full ${status.bar} transition-all`} style={{ width: `${card.hp_percent ?? 100}%` }} />
-            </div>
-            {progress && (
-              <>
-                <div className="mb-1 mt-2 flex items-center justify-between text-xs">
-                  <span className="text-amber-300">✨ {formatXp(progress.xp)} EP</span>
-                  <span className={progress.canLevelUp ? 'font-semibold text-amber-300' : 'text-stone-500'}>
-                    {progress.next == null ? 'Höchste Stufe' : progress.canLevelUp ? '⬆️ Aufstieg bereit!' : `noch ${formatXp(progress.missing)} bis Stufe ${progress.nextLevel}`}
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-stone-800">
-                  <div className="h-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${progress.percent}%` }} />
-                </div>
-              </>
-            )}
-          </div>
-          <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
-            <Link to={`/runde/${gameId}/charakter/${card.character_id}`} className="btn-primary">📜 Charakterbogen</Link>
-            {progress?.canLevelUp && (
-              <Link to={`/runde/${gameId}/charakter/${card.character_id}/aufstieg`} className="btn-primary levelup-ready">⬆️ Aufsteigen</Link>
-            )}
-            <Link to={`/runde/${gameId}/bibliothek`} className="btn-ghost">🎒 Inventar</Link>
-          </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs uppercase tracking-widest text-violet-300/80">Dein Held</p>
+          <h2 className="title truncate text-2xl">{card.name}</h2>
+          <p className="truncate text-sm text-stone-400">{subtitle}</p>
         </div>
+        <ConditionIcons conditions={card.conditions} max={3} />
+      </div>
+      <div className="mt-3 space-y-1.5">
+        <div className="flex items-center gap-2 text-xs">
+          <span className={`w-28 shrink-0 ${status.text}`}>❤️ {status.label}</span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-800">
+            <span className={`block h-full ${status.bar}`} style={{ width: `${card.hp_percent ?? 100}%` }} />
+          </span>
+        </div>
+        {progress && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className={`w-28 shrink-0 ${progress.canLevelUp ? 'font-semibold text-amber-300' : 'text-amber-400/80'}`}>
+              {progress.canLevelUp ? '⬆️ Aufstieg bereit' : `✨ ${formatXp(progress.xp)} EP`}
+            </span>
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-800" title={progress.next ? `noch ${formatXp(progress.missing)} bis Stufe ${progress.nextLevel}` : 'Höchste Stufe'}>
+              <span className="block h-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${progress.percent}%` }} />
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to={`/runde/${gameId}/charakter/${card.character_id}`} className="btn-primary flex-1 px-4 py-2 text-sm">📜 Charakterbogen</Link>
+        {progress?.canLevelUp && (
+          <Link to={`/runde/${gameId}/charakter/${card.character_id}/aufstieg`} className="btn-primary levelup-ready px-4 py-2 text-sm">⬆️ Aufsteigen</Link>
+        )}
+        <Link to={`/runde/${gameId}/charakter/${card.character_id}?tab=inventar`} className="btn-ghost">🎒 Inventar</Link>
       </div>
     </section>
   )
 }
 
-// Kachel eines Gefährten in der Gruppe
-function PartyTile({ card, playerName, subtitle, onClick }) {
-  if (!card) {
-    return (
-      <div className="flex h-full flex-col items-center gap-2 rounded-2xl border border-dashed border-stone-700 p-4 text-center opacity-70">
-        <Avatar name={playerName} size="lg" />
-        <p className="w-full truncate font-medium text-stone-300">{playerName}</p>
-        <p className="text-xs text-stone-500">⏳ erschafft noch einen Helden</p>
-      </div>
-    )
-  }
-  const status = hpStatus(card.hp_percent)
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex h-full w-full flex-col items-center gap-2 rounded-2xl border border-stone-800 bg-stone-900/70 p-4 text-center shadow-lg shadow-black/40 transition hover:-translate-y-0.5 hover:border-amber-600"
-    >
-      <div className="relative">
-        <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="lg" />
-        {card.hp_percent === 0 && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 text-2xl">💀</span>}
-        <span className="absolute -bottom-1 -right-2 rounded-full border border-stone-700 bg-stone-950 px-1.5 text-xs font-bold text-amber-300">{card.level}</span>
-      </div>
-      <div className="w-full min-w-0">
-        <p className="truncate font-display font-bold text-stone-100 group-hover:text-amber-200">{card.name}</p>
-        <p className="truncate text-xs text-violet-300">{subtitle}</p>
-      </div>
-      <div className="mt-auto w-full space-y-1">
-        <div className="h-1.5 overflow-hidden rounded-full bg-stone-800" title={status.label}>
-          <div className={`h-full ${status.bar}`} style={{ width: `${card.hp_percent ?? 100}%` }} />
-        </div>
-        <div className="flex h-5 items-center justify-between gap-1 text-xs">
-          <span className="truncate text-stone-500">{playerName}</span>
-          <ConditionIcons conditions={card.conditions} />
-        </div>
-      </div>
-    </button>
-  )
-}

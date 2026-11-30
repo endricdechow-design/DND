@@ -198,35 +198,34 @@ function Sheet({ gameId, characterId }) {
       )}
 
       {/* ---------- Kopf: der Held ---------- */}
-      <section className="relative overflow-hidden rounded-2xl border-2 border-violet-700/50 bg-gradient-to-br from-violet-950/60 via-stone-900/80 to-stone-950 p-5 shadow-2xl shadow-violet-950/40 sm:p-6">
-        <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_30%,rgb(139_92_246/0.25),transparent_55%)]" aria-hidden />
-        <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:items-center sm:text-left">
+      <section className="rounded-2xl border border-violet-800/50 bg-gradient-to-br from-violet-950/50 via-stone-900/80 to-stone-950 p-4 sm:p-5">
+        <div className="flex items-start gap-4">
           <div className="relative shrink-0">
-            <Avatar name={character.name} src={character.avatar_url} cls={character.class} size="xl" />
-            <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-600 bg-stone-950 px-3 py-0.5 font-display text-xs font-bold text-amber-300 shadow-lg">
-              Stufe {c.level}
+            <Avatar name={character.name} src={character.avatar_url} cls={character.class} size="lg" />
+            <span className="absolute -bottom-1 -right-1 rounded-full border border-amber-600 bg-stone-950 px-1.5 text-xs font-bold text-amber-300" title={`Stufe ${c.level}`}>
+              {c.level}
             </span>
           </div>
           <div className="w-full min-w-0 flex-1 space-y-3">
             <div>
-              <h1 className="title break-words text-3xl sm:text-4xl">{character.name}</h1>
-              <p className="text-stone-200">{[c.race?.name, c.cls?.name].filter(Boolean).join(' · ')}</p>
-              <p className="text-sm text-stone-400">
+              <h1 className="title break-words text-2xl sm:text-3xl">{character.name}</h1>
+              <p className="text-sm text-stone-200">Stufe {c.level} · {[c.race?.name, c.cls?.name].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs text-stone-500">
                 {[backgroundName, data.alignment, `gespielt von ${character.profiles?.username ?? '?'}`].filter(Boolean).join(' · ')}
               </p>
             </div>
-            <div className="mx-auto max-w-md sm:mx-0">
+            <div className="max-w-md">
               <div className="mb-1 flex items-center justify-between gap-2 text-sm">
                 <span className={hp.text}>❤️ {hpCurrent} / {c.hpMax} TP{character.hp_temp > 0 && <span className="text-sky-300"> (+{character.hp_temp})</span>}</span>
                 <ConditionIcons conditions={character.conditions ?? []} max={5} />
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-stone-800">
+              <div className="h-2 overflow-hidden rounded-full bg-stone-800">
                 <div className={`h-full ${hp.bar} transition-all`} style={{ width: `${hpPercent}%` }} />
               </div>
               {xp && <XpBar xp={xp} />}
             </div>
             {canEdit && (
-              <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
+              <div className="flex flex-wrap gap-2">
                 {c.level < 20 && (gameId || xp?.canLevelUp) &&
                   (levelUpOpen ? (
                     <Link to={`${base}/aufstieg`} className={`btn-primary px-4 py-2 text-sm ${xp?.canLevelUp ? 'levelup-ready' : ''}`}>

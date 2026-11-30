@@ -15,7 +15,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Sicherheitsfragen **nie** mit `confirm()`, sondern `await ask('… löschen?')` aus `src/lib/confirm.jsx` (eigenes Fenster, rot bei löschen/entfernen).
 - `src/lib/` – Supabase-Client, Auth-Kontext (`useAuth()` → `session`, `profile`, `signOut`, `updateUsername`), Fehlerübersetzung
 - `src/pages/` – eine Datei pro Seite; `src/components/` – wiederverwendbare Bausteine (`character/` für den Erschaffungs-Assistenten, `party/` für die Gruppenansicht, `library/` für die Bibliothek,
-  `Modal.jsx` für Pop-ups (per Portal in `<body>`), `AreaTile.jsx` = Kachel zu einem Bereich (Lobby + Startseite), `NameDialog.jsx` = kleines Namens-Pop-up, `PageHeader.jsx` = einheitlicher Seitenkopf, `Skeleton.jsx` = Lade-Platzhalter,
+  `Modal.jsx` für Pop-ups (per Portal in `<body>`), `AreaTile.jsx` = Kachel zu einem Bereich (Lobby + Startseite), `NameDialog.jsx` = kleines Namens-Pop-up, `PageHeader.jsx` = einheitlicher, schlichter Seitenkopf, `ListRow.jsx` (+ `List`, `RowIcon`) = schmale Listenzeilen
+  (ruhiger Stil: Listen statt großer Kacheln – Startseite, Lobby), `Skeleton.jsx` = Lade-Platzhalter,
   `GameNav.jsx` = obere Navigation einer Runde (nur PC), `BottomNav.jsx` = feste Leiste unten am Handy auf **jeder** Seite
   (in einer Runde deren Bereiche, sonst Start/Letzte Runde/Kompendium/Werkstatt; Tabs aus `src/lib/roundTabs.js`;
   schwebende Elemente mit Klasse `above-bottom-nav`), `Collapsible.jsx` = aufklappbarer Bereich (Bibliothek: standardmäßig zu),
