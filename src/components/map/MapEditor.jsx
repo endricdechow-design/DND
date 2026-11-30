@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { BRUSH_SIZES, roomShape } from '../../lib/fog'
 import MapCanvas from './MapCanvas'
 import MapToolbar from './MapToolbar'
@@ -16,7 +17,8 @@ import { ask } from '../../lib/confirm'
  * Spielleiter: Nebel aufdecken/verdecken, Räume vorbereiten, Tisch-Bildschirm lenken.
  * onUpdate(patch) speichert Änderungen an der Karte (fog, rooms, view, name).
  */
-export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, myUserId }) {
+export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, myUserId, onPendingChange }) {
+  const navigate = useNavigate()
   const [tab, setTab] = useState('fog') // 'fog' | 'rooms'
   const [tool, setTool] = useState('rect')
   const [brush, setBrush] = useState(BRUSH_SIZES[1].r)
@@ -85,6 +87,30 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [pending.length])
+
+  // Andere Seite der App antippen (Lobby, Leiste unten …) mit offenem Entwurf → nachfragen
+  const pendingCount = pending.length
+  useEffect(() => {
+    onPendingChange?.(pendingCount)
+    if (!pendingCount) return
+    const onClick = async (e) => {
+      const link = e.target.closest?.('a[href]')
+      if (!link || link.target === '_blank') return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
+      e.preventDefault()
+      e.stopPropagation()
+      const ok = await ask(
+        `Du hast ${pendingCount === 1 ? '1 Bereich' : `${pendingCount} Bereiche`} im Entwurf, die noch nicht freigegeben sind. Beim Verlassen geht der Entwurf verloren.`,
+        { title: 'Entwurf verwerfen?', confirmLabel: 'Verwerfen & weiter', danger: true }
+      )
+      if (!ok) return
+      setPending([])
+      navigate(url.pathname + url.search)
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [pendingCount, onPendingChange, navigate])
 
   return (
     <section className="card space-y-4">

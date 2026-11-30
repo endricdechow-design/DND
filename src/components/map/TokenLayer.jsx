@@ -7,8 +7,9 @@ import { conditionByKey } from '../../data/conditions'
  * Figuren auf der Karte (liegt im Bild-Koordinatensystem, zoomt also mit).
  * Ziehen mit Finger/Maus, beim Loslassen rastet die Figur im Raster ein.
  * isVisible(token): für Spieler – Figuren im Nebel werden nicht gezeigt.
+ * passThrough: Figuren nicht greifbar (z. B. beim Messen – man misst durch sie hindurch).
  */
-export default function TokenLayer({ tokens, img, scale, grid, canMove, onMove, onSelect, selectedId, currentId, isVisible }) {
+export default function TokenLayer({ tokens, img, scale, grid, canMove, onMove, onSelect, selectedId, currentId, isVisible, passThrough = false }) {
   const drag = useRef(null)
   const [dragPos, setDragPos] = useState(null) // { id, x, y } während des Ziehens
   const cell = cellPx(grid, img.nw)
@@ -27,7 +28,7 @@ export default function TokenLayer({ tokens, img, scale, grid, canMove, onMove, 
         return (
           <div
             key={token.id}
-            className={`pointer-events-auto absolute select-none ${movable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+            className={`${passThrough ? 'pointer-events-none' : 'pointer-events-auto'} absolute select-none ${movable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
             style={{
               left: pos.x * img.nw - d / 2,
               top: pos.y * img.nh - d / 2,

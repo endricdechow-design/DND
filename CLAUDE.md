@@ -46,7 +46,9 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Nebelkarte (Migration 010): Tabelle `battle_maps` (game_id, image_url, `fog` = Liste von Aufdeck-/Verdeck-Schritten,
   `rooms` = vorbereitete Räume, `view` = Blick des Tisch-Bildschirms, `active` = wird gezeigt, max. eine je Runde).
   Spieler lesen nur die aktive Karte. RPC `show_battle_map`. Aufdecken landet im `MapEditor` zuerst als **Entwurf** (`pending`,
-  grün, nur lokal) und wird erst mit „Freigeben“ + Sicherheitsfrage gespeichert; Verdecken wirkt sofort. Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
+  grün, nur lokal) und wird erst mit „Freigeben“ + Sicherheitsfrage gespeichert; Verdecken wirkt sofort. Offener Entwurf:
+  Links in der App und Kartenwechsel fragen nach (Klick-Abfangen in `MapEditor`, da `BrowserRouter` keinen Blocker kann).
+  📏 Messen: Knopf bei den Zoom-Knöpfen jeder Karte (`MapCanvas`, nichts wird gespeichert; Felder nach Spielregel, dazu Luftlinie). Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
   Anlegen/Löschen in `src/lib/maps.js` (Bild aus der Bibliothek wird kopiert), Komponenten in `src/components/map/`
   (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
   `data.rooms` (werden beim Anlegen übernommen). Kanal `map-<gameId>` (Broadcast `changed`).

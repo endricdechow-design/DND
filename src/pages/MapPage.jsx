@@ -32,6 +32,7 @@ function Maps({ gameId }) {
   const [role, setRole] = useState(null)
   const [maps, setMaps] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const pendingRef = useRef(0) // offener Nebel-Entwurf im Editor (Anzahl Bereiche)
   const [creating, setCreating] = useState(false)
   const [showDisplay, setShowDisplay] = useState(false)
   const [error, setError] = useState('')
@@ -210,7 +211,17 @@ function Maps({ gameId }) {
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => setSelectedId(m.id)}
+                  onClick={async () => {
+                    if (m.id === selected.id) return
+                    if (pendingRef.current) {
+                      const ok = await ask(
+                        `Du hast ${pendingRef.current === 1 ? '1 Bereich' : `${pendingRef.current} Bereiche`} im Entwurf, die noch nicht freigegeben sind. Beim Kartenwechsel geht der Entwurf verloren.`,
+                        { title: 'Entwurf verwerfen?', confirmLabel: 'Verwerfen & wechseln', danger: true }
+                      )
+                      if (!ok) return
+                    }
+                    setSelectedId(m.id)
+                  }}
                   className={`rounded-full border px-4 py-2 text-sm transition ${
                     m.id === selected.id ? 'border-amber-500 bg-amber-500/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-amber-600'
                   }`}
@@ -229,6 +240,7 @@ function Maps({ gameId }) {
             onDelete={() => remove(selected)}
             tokenApi={tokenApi}
             myUserId={profile.id}
+            onPendingChange={(n) => (pendingRef.current = n)}
           />
         </>
       )}

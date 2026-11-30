@@ -50,6 +50,8 @@ export default function MapCanvas({
   const [draft, setDraft] = useState(null) // Form, die gerade gezeichnet wird
   const [animate, setAnimate] = useState(false)
   const [fogMask, setFogMask] = useState(null) // Nebel als Maske für die ziehenden Schwaden
+  const [measuring, setMeasuring] = useState(false) // 📏-Modus an?
+  const [measure, setMeasure] = useState(null) // { start: [x,y], end: [x,y] } in Bildanteilen
   const gesture = useRef({ pointers: new Map() })
 
   // Größe des Kartenbereichs beobachten
@@ -193,6 +195,12 @@ export default function MapCanvas({
       return
     }
     if (g.pointers.size > 2) return
+    if (measuring) {
+      g.mode = 'measure'
+      const p = toImage(e.clientX, e.clientY)
+      setMeasure({ start: p, end: p })
+      return
+    }
     if (drawing && tool === 'rect') {
       g.mode = 'draw'
       const p = toImage(e.clientX, e.clientY)
@@ -226,6 +234,9 @@ export default function MapCanvas({
       setView({ s, tx: mx - px * s, ty: my - py * s })
     } else if (g.mode === 'pan') {
       setView({ ...g.pan.view, tx: g.pan.view.tx + e.clientX - g.pan.x, ty: g.pan.view.ty + e.clientY - g.pan.y })
+    } else if (g.mode === 'measure') {
+      const p = toImage(e.clientX, e.clientY)
+      setMeasure((m) => (m ? { ...m, end: p } : m))
     } else if (g.mode === 'draw') {
       const p = toImage(e.clientX, e.clientY)
       setDraft((d) => {
@@ -303,7 +314,7 @@ export default function MapCanvas({
     <div
       ref={boxRef}
       className={`relative select-none overflow-hidden ${className}`}
-      style={{ background: fogStyle === 'none' ? FOG_COLOR : `${FOG_COLOR} url(${cloudTexture().url}) 0 0 / ${CLOUD_TILE}px`, touchAction: 'none', cursor: controlled ? 'default' : drawing ? 'crosshair' : 'grab' }}
+      style={{ background: fogStyle === 'none' ? FOG_COLOR : `${FOG_COLOR} url(${cloudTexture().url}) 0 0 / ${CLOUD_TILE}px`, touchAction: 'none', cursor: controlled ? 'default' : drawing || measuring ? 'crosshair' : 'grab' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -381,6 +392,7 @@ export default function MapCanvas({
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${img.nw} ${img.nh}`}>
             {showRooms && rooms.map((room) => <RoomOutline key={room.id} room={room} img={img} revealed={isRoomRevealed(ops, room.id)} size={grid ? roomSizeLabel(room, grid, img.nw, img.nh) : null} />)}
             {previewShapes.map((shape, i) => <PreviewShape key={i} shape={shape} img={img} />)}
+            {measure && <MeasureLine measure={measure} img={img} scale={view?.s ?? 1} grid={tokenGrid ?? grid} />}
             {draft && <DraftShape draft={draft} img={img} />}
           </svg>
         )}
@@ -391,6 +403,7 @@ export default function MapCanvas({
             scale={view.s}
             grid={tokenGrid ?? grid}
             canMove={controlled ? () => false : canMoveToken}
+            passThrough={measuring}
             onMove={onTokenMove}
             onSelect={onTokenSelect}
             selectedId={selectedTokenId}
@@ -405,7 +418,23 @@ export default function MapCanvas({
           <MapButton label="Hineinzoomen" onClick={() => zoomAt(1.4, ...center())}>＋</MapButton>
           <MapButton label="Herauszoomen" onClick={() => zoomAt(1 / 1.4, ...center())}>－</MapButton>
           <MapButton label="Ganze Karte" onClick={() => { setAnimate(true); setView(viewFor(null)) }}>⤢</MapButton>
+          <MapButton
+            label={measuring ? 'Messen beenden' : 'Entfernung messen'}
+            active={measuring}
+            onClick={() => {
+              setMeasuring(!measuring)
+              setMeasure(null)
+            }}
+          >
+            📏
+          </MapButton>
         </div>
+      )}
+
+      {measuring && !measure && (
+        <p className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-stone-950/85 px-3 py-1 text-sm text-amber-200">
+          📏 Von A nach B ziehen zum Messen
+        </p>
       )}
 
       {draft?.t === 'poly' && (
@@ -422,14 +451,15 @@ export default function MapCanvas({
 
 const rnd = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 1000) / 1000]))
 
-function MapButton({ label, onClick, children }) {
+function MapButton({ label, onClick, active = false, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
+      aria-pressed={active}
       title={label}
-      className="flex h-9 w-9 items-center justify-center rounded-lg border border-stone-700 bg-stone-950/85 text-lg text-stone-200 shadow-lg hover:border-amber-500"
+      className={`flex h-9 w-9 items-center justify-center rounded-lg border text-lg shadow-lg hover:border-amber-500 ${active ? 'border-amber-400 bg-amber-500/30 text-amber-100' : 'border-stone-700 bg-stone-950/85 text-stone-200'}`}
     >
       {children}
     </button>
@@ -500,6 +530,35 @@ function RoomOutline({ room, img, revealed, size }) {
           {size}
         </text>
       )}
+    </g>
+  )
+}
+
+// 📏 Messlinie mit Entfernung (Felder nach Spielregel: diagonal zählt wie gerade, dazu die Luftlinie)
+function MeasureLine({ measure, img, scale, grid }) {
+  const g = grid ? normalizeGrid(grid) : null
+  const [x1, y1] = [measure.start[0] * img.nw, measure.start[1] * img.nh]
+  const [x2, y2] = [measure.end[0] * img.nw, measure.end[1] * img.nh]
+  const hasGrid = g && g.type !== 'world' && g.meters
+  let label = 'Kein Raster eingestellt'
+  if (hasGrid) {
+    const cell = g.size * img.nw
+    const cells = Math.round(Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)) / cell)
+    const air = (Math.hypot(x2 - x1, y2 - y1) / cell) * g.meters
+    const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString('de-DE')
+    label = `${fmt(cells * g.meters)} m · ${cells} ${cells === 1 ? 'Feld' : 'Felder'}`
+    if (Math.abs(air - cells * g.meters) >= g.meters / 2) label += ` (Luftlinie ${fmt(air)} m)`
+  }
+  const k = 1 / scale // Text und Punkte immer gleich groß auf dem Bildschirm
+  return (
+    <g>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0c0a09" strokeWidth={5} vectorEffect="non-scaling-stroke" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fbbf24" strokeWidth={2.5} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
+      <circle cx={x1} cy={y1} r={6 * k} fill="#fbbf24" stroke="#0c0a09" strokeWidth={2 * k} />
+      <circle cx={x2} cy={y2} r={6 * k} fill="#fbbf24" stroke="#0c0a09" strokeWidth={2 * k} />
+      <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 14 * k} textAnchor="middle" fontSize={15 * k} fontWeight="700" fill="#fde68a" stroke="#0c0a09" strokeWidth={4 * k} paintOrder="stroke">
+        {label}
+      </text>
     </g>
   )
 }
