@@ -16,10 +16,12 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - `src/lib/` – Supabase-Client, Auth-Kontext (`useAuth()` → `session`, `profile`, `signOut`, `updateUsername`), Fehlerübersetzung
 - `src/pages/` – eine Datei pro Seite; `src/components/` – wiederverwendbare Bausteine (`character/` für den Erschaffungs-Assistenten, `party/` für die Gruppenansicht, `library/` für die Bibliothek,
   `Modal.jsx` für Pop-ups (per Portal in `<body>`), `AreaTile.jsx` = Kachel zu einem Bereich (Lobby + Startseite), `NameDialog.jsx` = kleines Namens-Pop-up, `PageHeader.jsx` = einheitlicher Seitenkopf, `Skeleton.jsx` = Lade-Platzhalter,
-  `GameNav.jsx` als Navigation auf allen Seiten einer Runde (am Handy feste Leiste unten; schwebende Elemente mit Klasse `above-bottom-nav`),
+  `GameNav.jsx` = obere Navigation einer Runde (nur PC), `BottomNav.jsx` = feste Leiste unten am Handy auf **jeder** Seite
+  (in einer Runde deren Bereiche, sonst Start/Letzte Runde/Kompendium/Werkstatt; Tabs aus `src/lib/roundTabs.js`;
+  schwebende Elemente mit Klasse `above-bottom-nav`), `Collapsible.jsx` = aufklappbarer Bereich (Bibliothek: standardmäßig zu),
   `GiftNotifier.jsx` = globale Einblendung bei neuen Zuteilungen)
 - `src/data/srd.js` – Regeldaten (Völker, Klassen, Fertigkeiten, Rüstungen …); `src/lib/character.js` – alle Berechnungen
-  (`deriveCharacter(row)`). Abgeleitete Werte (TP-Maximum, RK, Boni) werden **nie** gespeichert, sondern immer berechnet.
+  (`deriveCharacter(row)`, TP-Aufschlüsselung `hpBreakdown` → `character/HpBreakdown.jsx`). Abgeleitete Werte (TP-Maximum, RK, Boni) werden **nie** gespeichert, sondern immer berechnet.
 - `src/data/catalog.js` – Vorschlagskatalog für die Bibliothek (`searchCatalog(type, text)`); Einträge mit `stat`
   (Kurzinfo, landet in `library_items.data.stat` und auf der Kachel)
 - `src/data/spells.js` – Zauber (Grad 0–3) + `spellRules(class, level, mods)` (Plätze, Zähler, Modus known/prepared/spellbook).

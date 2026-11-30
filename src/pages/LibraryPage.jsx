@@ -16,6 +16,7 @@ import ReviewRequestDialog from '../components/library/ReviewRequestDialog'
 import { formatKg, itemWeight, totalWeight } from '../lib/inventory'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
+import Collapsible from '../components/Collapsible'
 
 export default function LibraryPage() {
   const { gameId } = useParams()
@@ -334,10 +335,7 @@ function GameMasterView({ items, folders, players, assignedTo, filter, setFilter
         <p className="text-center text-stone-500">Nichts gefunden.</p>
       ) : (
         groups.map(({ folder, list }) => (
-          <section key={folder || '—'} className="card">
-            <h2 className="mb-3 font-display text-lg font-bold text-amber-200">
-              📁 {folder || 'Ohne Ordner'} <span className="text-sm font-normal text-stone-500">({list.length})</span>
-            </h2>
+          <Collapsible key={folder || '—'} title={`📁 ${folder || 'Ohne Ordner'}`} count={list.length} forceOpen={Boolean(term)}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((item) => (
                 <LibraryCard
@@ -350,7 +348,7 @@ function GameMasterView({ items, folders, players, assignedTo, filter, setFilter
                 />
               ))}
             </div>
-          </section>
+          </Collapsible>
         ))
       )}
     </div>
@@ -380,23 +378,20 @@ function PlayerView({ items, myQty, onOpen }) {
         const list = mine.filter((i) => i.type === type.key)
         if (!list.length) return null
         return (
-          <section key={type.key} className="card">
-            <h2 className="title mb-3 text-xl">{type.mine}</h2>
+          <Collapsible key={type.key} title={type.mine} count={list.length}>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((item) => <LibraryCard key={item.id} item={item} quantity={myQty[item.id]} onOpen={() => onOpen(item)} />)}
             </div>
-          </section>
+          </Collapsible>
         )
       })}
 
       {group.length > 0 && (
-        <section className="card">
-          <h2 className="title mb-1 text-xl">👥 Für die ganze Gruppe</h2>
-          <p className="mb-3 text-sm text-stone-500">Das hat euer Spielleiter für alle freigeschaltet.</p>
+        <Collapsible title="👥 Für die ganze Gruppe" count={group.length} hint="Das hat euer Spielleiter für alle freigeschaltet.">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {group.map((item) => <LibraryCard key={item.id} item={item} onOpen={() => onOpen(item)} />)}
           </div>
-        </section>
+        </Collapsible>
       )}
     </div>
   )

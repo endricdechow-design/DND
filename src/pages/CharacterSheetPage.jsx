@@ -20,6 +20,7 @@ import OwnedFromLibrary from '../components/library/OwnedFromLibrary'
 import SpellsSection from '../components/spells/SpellsSection'
 import { ask } from '../lib/confirm'
 import PageSkeleton from '../components/Skeleton'
+import HpBreakdown from '../components/character/HpBreakdown'
 
 export default function CharacterSheetPage() {
   const { gameId, characterId } = useParams()
@@ -268,7 +269,7 @@ function Sheet({ gameId, characterId }) {
       {/* ---------- Kampf ---------- */}
       {tab === 'kampf' && (
         <>
-          <HitPoints character={character} hpMax={c.hpMax} canEdit={canEdit} onSave={saveFields} />
+          <HitPoints character={character} hpMax={c.hpMax} abilities={c.abilities} levelUps={c.levelUps} canEdit={canEdit} onSave={saveFields} />
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <BigStat icon="🛡️" label="Rüstungsklasse" info="kampf:ruestungsklasse" value={c.ac} hint={c.armor.key === 'none' ? 'ohne Rüstung' : c.armor.name.replace(/ \(.*\)/, '')} highlight />
             <BigStat icon="⚡" label="Initiative" info="kampf:initiative" value={formatMod(c.initiative)} />
@@ -473,8 +474,9 @@ function AbilityShield({ label, mod, score }) {
 // ---------------------------------------------------------------------
 // Trefferpunkte mit Schaden / Heilung / temporären TP
 // ---------------------------------------------------------------------
-function HitPoints({ character, hpMax, canEdit, onSave }) {
+function HitPoints({ character, hpMax, abilities, levelUps, canEdit, onSave }) {
   const [amount, setAmount] = useState('')
+  const [showCalc, setShowCalc] = useState(false)
   const current = Math.min(character.hp_current, hpMax)
   const temp = character.hp_temp
   const percent = hpMax > 0 ? Math.round((current / hpMax) * 100) : 0
@@ -509,6 +511,14 @@ function HitPoints({ character, hpMax, canEdit, onSave }) {
         <div className={`h-full transition-all ${barColor}`} style={{ width: `${percent}%` }} />
       </div>
       {current === 0 && <p className="mt-2 text-sm text-red-300">💀 Bewusstlos – Zeit für Todesrettungswürfe!</p>}
+      <button type="button" className="mt-2 text-xs text-amber-400 hover:text-amber-200" onClick={() => setShowCalc(!showCalc)}>
+        {showCalc ? '▾' : '▸'} Wie berechnen sich die {hpMax} TP?
+      </button>
+      {showCalc && (
+        <div className="mt-2 rounded-lg border border-stone-800 bg-stone-950/50 p-3">
+          <HpBreakdown classKey={character.class} raceKey={character.race} level={character.level} conScore={abilities.con} levelUps={levelUps} />
+        </div>
+      )}
 
       {canEdit && (
         <div className="mt-4 flex flex-wrap items-center gap-2">

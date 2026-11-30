@@ -63,6 +63,33 @@ export function maxHitPoints({ classKey, raceKey, level, conScore, levelUps = []
   return hp
 }
 
+/**
+ * Wie setzen sich die maximalen TP zusammen? (zum Anzeigen)
+ * → [{ label, die, con, race, total }] pro Stufe bzw. Stufen-Gruppe
+ */
+export function hpBreakdown({ classKey, raceKey, level, conScore, levelUps = [] }) {
+  const cls = byKey(CLASSES, classKey)
+  const race = byKey(RACES, raceKey)
+  if (!cls) return []
+  const con = abilityMod(conScore)
+  const extra = race?.hpPerLevel ?? 0
+  const rows = [
+    { label: 'Stufe 1', die: `W${cls.hitDie} voll = ${cls.hitDie}`, con, race: extra, total: Math.max(1, cls.hitDie + con) + extra },
+  ]
+  for (let lvl = 2; lvl <= level; lvl++) {
+    const roll = levelUps.find((lu) => lu.level === lvl)?.hpRoll ?? null
+    const base = roll ?? averageHitDie(cls.hitDie)
+    rows.push({
+      label: `Stufe ${lvl}`,
+      die: roll ? `gewürfelt ${roll}` : `Durchschnitt ${base}`,
+      con,
+      race: extra,
+      total: Math.max(1, base + con) + extra,
+    })
+  }
+  return rows
+}
+
 /** Rüstungsklasse inkl. Schild und ungerüsteter Verteidigung (Barbar/Mönch) */
 export function armorClass({ classKey, armorKey = 'none', shield = false, abilities }) {
   const cls = byKey(CLASSES, classKey)

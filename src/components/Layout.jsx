@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../lib/auth'
 import GiftNotifier from './GiftNotifier'
 import GameLogNotifier from './GameLogNotifier'
+import BottomNav from './BottomNav'
 import FeedbackButton from './feedback/FeedbackButton'
 import InstallAppButton from './InstallApp'
 import Modal from './Modal'
@@ -37,6 +38,7 @@ export default function Layout({ children }) {
         <GameLogNotifier />
         <FeedbackButton />
         <ConfirmHost />
+        <BottomNav />
       </div>
     </CompendiumProvider>
   )

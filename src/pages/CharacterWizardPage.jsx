@@ -14,6 +14,7 @@ import AbilityStep from '../components/character/AbilityStep'
 import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
+import HpBreakdown from '../components/character/HpBreakdown'
 
 const STEPS = ['Volk', 'Klasse', 'Attribute', 'Fertigkeiten', 'Details']
 const ALL_SKILL_KEYS = SKILLS.map((s) => s.key)
@@ -506,6 +507,10 @@ function Wizard({ gameId, characterId }) {
                   <MiniStat label="Tempo" value={formatMeters(preview.speed)} />
                   <MiniStat label="Übung" value={formatMod(preview.prof)} />
                   <MiniStat label="Wahrn. (passiv)" value={preview.passivePerception} />
+                </div>
+                <div className="mt-3 rounded-lg bg-stone-900 p-3">
+                  <p className="mb-1 text-xs font-semibold text-stone-300">❤️ So entstehen die {preview.hpMax} TP:</p>
+                  <HpBreakdown classKey={draft.class} raceKey={draft.race} level={draft.level} conScore={preview.abilities.con} levelUps={preview.levelUps} />
                 </div>
               </div>
             )}
