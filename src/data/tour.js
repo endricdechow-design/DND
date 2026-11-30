@@ -162,7 +162,7 @@ export const TOUR_STEPS = [
     icon: '🎲',
     title: 'Viel Spaß am Tisch!',
     points: [
-      'Diesen Rundgang findest du jederzeit wieder: ❓ oben rechts.',
+      'Diesen Rundgang findest du jederzeit wieder: Profil-Menü (Kreis oben rechts) → „🎓 App-Rundgang“.',
       'Etwas klemmt oder fehlt? Der 💬-Knopf unten rechts schickt dein Feedback direkt an uns.',
     ],
   },

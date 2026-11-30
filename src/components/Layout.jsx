@@ -30,15 +30,6 @@ export default function Layout({ children }) {
               <span aria-hidden>🐉</span> Dungeon Lobby
             </Link>
             <SearchBar />
-            <button
-              type="button"
-              onClick={openTour}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-stone-700 text-lg text-stone-300 transition hover:border-amber-600 hover:text-amber-200"
-              title="App-Rundgang"
-              aria-label="App-Rundgang starten"
-            >
-              ❓
-            </button>
             <UserMenu />
           </div>
         </header>
