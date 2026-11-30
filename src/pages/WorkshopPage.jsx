@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { translateError } from '../lib/errors'
 import { WORKSHOP_TYPES } from '../data/library'
 import PageHeader from '../components/PageHeader'
+import Modal from '../components/Modal'
+import ListRow, { List, RowIcon } from '../components/ListRow'
 
 /**
  * Spielleiter-Werkstatt: Übersicht der eigenen Abenteuer.
@@ -17,6 +19,7 @@ export default function WorkshopPage() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [dialog, setDialog] = useState(null) // 'create' | 'import'
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -62,46 +65,62 @@ export default function WorkshopPage() {
 
       {error && <p className="alert-error">{error}</p>}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <form onSubmit={create} className="card space-y-3">
-          <h2 className="title text-xl">✨ Neues Abenteuer</h2>
-          <input className="input" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="z. B. Die verlassene Mine" required />
-          <button type="submit" className="btn-primary w-full" disabled={busy || !name.trim()}>Anlegen</button>
-        </form>
-        <form onSubmit={importByCode} className="card space-y-3">
-          <h2 className="title text-xl">📥 Abenteuer übernehmen</h2>
-          <input className="input text-center font-mono uppercase tracking-widest" value={code} maxLength={8}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="Teilen-Code" />
-          <button type="submit" className="btn-secondary w-full" disabled={busy || code.length !== 8}>Kopie übernehmen</button>
-        </form>
-      </div>
-
-      <section className="card">
-        <h2 className="title mb-3 text-2xl">Meine Abenteuer</h2>
+      {/* Meine Abenteuer als schmale Liste */}
+      <section className="space-y-2">
+        <h2 className="px-1 text-sm font-semibold uppercase tracking-wider text-stone-500">Meine Abenteuer</h2>
         {adventures === null ? (
-          <p className="text-stone-400">Lade …</p>
+          <div className="skeleton h-24 rounded-xl" />
         ) : adventures.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-stone-700 p-6 text-center text-stone-400">Noch keine Abenteuer. Leg oben dein erstes an!</p>
+          <p className="rounded-xl border border-dashed border-stone-700 p-6 text-center text-stone-400">Noch keine Abenteuer. Leg unten dein erstes an!</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <List>
             {adventures.map((a) => (
               <li key={a.id}>
-                <Link to={`/werkstatt/${a.id}`} className="block h-full rounded-xl border border-stone-800 bg-stone-950/40 p-4 transition hover:border-amber-600">
-                  <p className="font-display text-lg font-bold text-stone-100">{a.name}</p>
-                  {a.description && <p className="line-clamp-2 text-sm text-stone-400">{a.description}</p>}
-                  <p className="mt-2 flex flex-wrap gap-2 text-xs text-stone-500">
-                    {WORKSHOP_TYPES.map((t) => {
+                <ListRow
+                  to={`/werkstatt/${a.id}`}
+                  icon={<RowIcon tone="amber">📜</RowIcon>}
+                  title={a.name}
+                  subtitle={
+                    WORKSHOP_TYPES.map((t) => {
                       const n = a.adventure_items.filter((i) => i.type === t.key).length
-                      return n ? <span key={t.key}>{t.icon} {n}</span> : null
-                    })}
-                    {!a.adventure_items.length && <span>noch leer</span>}
-                  </p>
-                </Link>
+                      return n ? `${t.icon} ${n}` : null
+                    })
+                      .filter(Boolean)
+                      .join('  ') || 'noch leer'
+                  }
+                />
               </li>
             ))}
-          </ul>
+          </List>
         )}
       </section>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn-ghost justify-center py-3" onClick={() => setDialog('create')}>＋ Neues Abenteuer</button>
+        <button type="button" className="btn-ghost justify-center py-3" onClick={() => setDialog('import')}>📥 Übernehmen</button>
+      </div>
+
+      {dialog && (
+        <Modal onClose={() => setDialog(null)}>
+          {dialog === 'create' ? (
+            <form onSubmit={create} className="space-y-3">
+              <h2 className="title pr-8 text-2xl">✨ Neues Abenteuer</h2>
+              <input className="input" value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} placeholder="z. B. Die verlassene Mine" required />
+              {error && <p className="alert-error">{error}</p>}
+              <button type="submit" className="btn-primary w-full" disabled={busy || !name.trim()}>Anlegen</button>
+            </form>
+          ) : (
+            <form onSubmit={importByCode} className="space-y-3">
+              <h2 className="title pr-8 text-2xl">📥 Abenteuer übernehmen</h2>
+              <p className="text-sm text-stone-400">Mit dem Teilen-Code eines anderen Spielleiters bekommst du eine eigene Kopie seines Abenteuers.</p>
+              <input className="input text-center font-mono uppercase tracking-widest" value={code} maxLength={8} autoFocus
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="Teilen-Code" />
+              {error && <p className="alert-error">{error}</p>}
+              <button type="submit" className="btn-primary w-full" disabled={busy || code.length !== 8}>Kopie übernehmen</button>
+            </form>
+          )}
+        </Modal>
+      )}
     </div>
   )
 }

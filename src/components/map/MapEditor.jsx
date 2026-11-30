@@ -148,8 +148,8 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
       </div>
 
       {tab === 'figures' && tokenApi ? (
-        <div className="space-y-4">
-          {tokenApi.error && <p className="alert-error">{tokenApi.error}</p>}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem]">
+          {tokenApi.error && <p className="alert-error lg:col-span-2">{tokenApi.error}</p>}
           <MapCanvas
             imageUrl={map.image_url}
             grid={gridOrNull}
@@ -157,10 +157,10 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
             fogStyle="gm"
             tool="move"
             viewRef={figuresViewRef}
-            className="h-[60vh] min-h-80 rounded-xl border border-stone-800"
+            className="h-[60vh] min-h-80 rounded-xl border border-stone-800 lg:sticky lg:top-4 lg:h-[calc(100vh-8rem)]"
             {...tokenProps}
           />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
             <CombatTracker
               tokens={mapTokens}
               combat={tokenApi.combat}
@@ -171,7 +171,6 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
               selectedId={selectedTokenId}
               onSelect={(t) => setSelectedTokenId(t.id)}
             />
-            <div className="space-y-4">
             <FiguresPanel
               map={map}
               tokens={tokenApi.tokens}
@@ -192,7 +191,6 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
                 onUpdate={onUpdate}
               />
             )}
-            </div>
           </div>
         </div>
       ) : tab === 'grid' ? (

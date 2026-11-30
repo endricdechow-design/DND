@@ -89,7 +89,7 @@ function InitiativeAsk({ token, onSave }) {
       }}
     >
       <span className="text-sm text-amber-100">🎲 Deine Initiative für {token.name}:</span>
-      <input className="input w-20 py-1.5 text-center" inputMode="numeric" value={value} autoFocus onChange={(e) => setValue(e.target.value.replace(/[^0-9-]/g, ''))} placeholder="z. B. 14" />
+      <input className="input w-20 py-1.5 text-center" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value.replace(/[^0-9-]/g, ''))} placeholder="z. B. 14" />
       <button type="submit" className="btn-primary px-3 py-1.5 text-sm" disabled={value === ''}>Eintragen</button>
     </form>
   )
@@ -114,7 +114,7 @@ function TrackerRow({ token, isCurrent, isSelected, isGM, canEditInitiative, act
 
   return (
     <li className={`px-3 py-2 ${isCurrent ? 'bg-amber-500/15' : isSelected ? 'bg-stone-800/60' : ''} ${dead ? 'opacity-50' : ''}`}>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* Initiative */}
         {canEditInitiative ? (
           <input
@@ -129,7 +129,7 @@ function TrackerRow({ token, isCurrent, isSelected, isGM, canEditInitiative, act
         ) : (
           <span className="w-12 text-center text-sm font-bold text-amber-200">{token.initiative ?? '–'}</span>
         )}
-        <button type="button" onClick={() => onSelect?.(token)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button type="button" onClick={() => onSelect?.(token)} className="flex min-w-[9rem] flex-1 items-center gap-2 text-left">
           <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 ${token.kind === 'hero' ? 'border-violet-500' : token.kind === 'npc' ? 'border-amber-500' : 'border-red-600'}`}>
             {token.image_url ? <img src={token.image_url} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>{icon}</span>}
           </span>
@@ -153,7 +153,7 @@ function TrackerRow({ token, isCurrent, isSelected, isGM, canEditInitiative, act
           </span>
         </button>
         {isGM && token.kind !== 'hero' && token.hp_max > 0 && (
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <input
               className="w-12 rounded-lg border border-stone-700 bg-stone-950 py-1.5 text-center text-sm"
               inputMode="numeric"

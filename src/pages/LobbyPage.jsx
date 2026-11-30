@@ -225,7 +225,7 @@ function Lobby({ gameId }) {
 
       {/* ---------- 1. Mein Held / Spielleiter ---------- */}
       {isGM ? (
-        <button type="button" className="btn-primary w-full py-3" onClick={() => setAwarding(true)}>✨ EP verteilen</button>
+        <button type="button" className="btn-primary w-full py-3 sm:w-auto sm:px-8" onClick={() => setAwarding(true)}>✨ EP verteilen</button>
       ) : myCard ? (
         <HeroCard card={myCard} xp={myXp} subtitle={raceClass(myCard)} gameId={gameId} onDetails={() => setSelectedId(myCard.character_id)} />
       ) : (

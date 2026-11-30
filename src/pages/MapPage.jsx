@@ -9,7 +9,6 @@ import { useTokens } from '../lib/useTokens'
 import CombatTracker from '../components/map/CombatTracker'
 import { useCompendium } from '../lib/compendium'
 import GameNav from '../components/GameNav'
-import GameMasterBanner from '../components/GameMasterBanner'
 import Modal from '../components/Modal'
 import MapCanvas from '../components/map/MapCanvas'
 import MapEditor from '../components/map/MapEditor'
@@ -18,8 +17,6 @@ import DisplayDialog from '../components/map/DisplayDialog'
 import { ask } from '../lib/confirm'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
-
-const GM_GUIDE = 'spielleiter:nebelkarte'
 
 export default function MapPage() {
   const { gameId } = useParams()
@@ -80,18 +77,6 @@ function Maps({ gameId }) {
       channelRef.current = null
     }
   }, [gameId, load])
-
-  // Spielleiter: Anleitung beim allerersten Besuch automatisch zeigen
-  useEffect(() => {
-    if (role !== 'gm') return
-    try {
-      if (localStorage.getItem('dnd:map-guide-seen')) return
-      localStorage.setItem('dnd:map-guide-seen', '1')
-    } catch {
-      return // Speicher nicht verfügbar → lieber nicht jedes Mal öffnen
-    }
-    openCompendium(GM_GUIDE)
-  }, [role, openCompendium])
 
   const notifyChanged = () => channelRef.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
 
@@ -188,16 +173,14 @@ function Maps({ gameId }) {
     <div className="space-y-6">
       <GameNav gameId={gameId} />
 
-      <PageHeader icon="🗺️" eyebrow="Spielleiter" title="Karte" subtitle="Karten mit Nebel – du deckst auf, was die Gruppe sieht.">
-        <button type="button" className="btn-ghost" onClick={() => openCompendium(GM_GUIDE)}>❓ So funktioniert's</button>
-        <button type="button" className="btn-secondary" onClick={() => setShowDisplay(true)}>📺 Tisch-Bildschirm</button>
-        <button type="button" className="btn-primary" onClick={() => setCreating(true)}>＋ Neue Karte</button>
-      </PageHeader>
-
-      <GameMasterBanner>
-        Du siehst die ganze Karte, der Nebel ist für dich nur abgedunkelt. Die Spieler (und der Tisch-Bildschirm) sehen nur, was du aufdeckst –
-        und nur die Karte, die du gerade <b>zeigst</b>.
-      </GameMasterBanner>
+      {/* Schmale Kopfzeile – damit die Karte auf Laptop/Tablet möglichst weit oben beginnt */}
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="title text-2xl">🗺️ Karte</h1>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-ghost" onClick={() => setShowDisplay(true)}>📺 Tisch-Bildschirm</button>
+          <button type="button" className="btn-primary px-4 py-2 text-sm" onClick={() => setCreating(true)}>＋ Neue Karte</button>
+        </div>
+      </header>
 
       {error && <p className="alert-error">{error}</p>}
 

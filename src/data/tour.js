@@ -33,7 +33,7 @@ export const TOUR_STEPS = [
     points: [
       'Oben dein Held mit Lebens- und EP-Balken, darunter deine Gefährten.',
       'Tippe auf einen Gefährten, um seine Gruppenkarte zu sehen (Zustände, öffentliche Notizen).',
-      'Unten am Handy ist immer die Leiste: Lobby · Held · Karte · Bibliothek.',
+      'Unten am Handy ist immer die Leiste: Runden · Lobby · Held · Karte · Bibliothek.',
     ],
   },
   {
@@ -76,9 +76,31 @@ export const TOUR_STEPS = [
     title: 'Die Karte mit Nebel',
     image: 'karte',
     points: [
-      'Unter „Karte“ siehst du, was der Spielleiter aufgedeckt hat – der Rest liegt im Nebel.',
-      'Betretet ihr einen neuen Raum, lichtet sich der Nebel live.',
-      'Mit zwei Fingern zoomen. Am Tisch läuft die Karte zusätzlich groß auf dem Bildschirm.',
+      'Unter „Karte“ siehst du, was der Spielleiter aufgedeckt hat – der Rest liegt im Nebel. Betretet ihr einen neuen Raum, lichtet er sich live.',
+      'Deinen eigenen Helden (lila Rand) schiebst du mit dem Finger über die Karte – er rastet im Raster ein.',
+      'Mit zwei Fingern oder ＋/－ zoomen. Figuren im Nebel siehst du nicht.',
+    ],
+  },
+  {
+    for: 'all',
+    icon: '📏',
+    title: 'Entfernungen messen',
+    image: 'messen',
+    points: [
+      'Tippe auf 📏 bei den Zoom-Knöpfen und zieh eine Linie: Die App zeigt Meter, Felder und die Luftlinie.',
+      'Gezählt wird nach Spielregel (Diagonale = 1 Feld). Nichts wird gespeichert – einfach nochmal ziehen.',
+      'Nochmal 📏 tippen, und du kannst wieder deinen Helden bewegen.',
+    ],
+  },
+  {
+    for: 'all',
+    icon: '⚔️',
+    title: 'Im Kampf',
+    image: 'kampf',
+    points: [
+      'Startet der Spielleiter einen Kampf, erscheint unter der Karte die Reihenfolge.',
+      'Würfle deine Initiative am Tisch und trag das Ergebnis bei „Deine Initiative“ ein.',
+      'Wer dran ist, hat einen goldenen Ring und ▶ in der Liste. Lebensbalken der Monster siehst du, die genauen TP nicht.',
     ],
   },
   {
@@ -102,6 +124,7 @@ export const TOUR_STEPS = [
       'Du siehst die vollen Bögen aller Spieler und kannst TP, Zustände und Werte ändern.',
       '„✨ EP verteilen“: an alle oder einzelne, „jeder bekommt“ oder „aufteilen“.',
       'Spieler entfernen über das kleine ✕ in der Liste.',
+      'Tipp: Als Spielleiter nimm am besten Laptop oder Tablet – Karte und Kampf haben dort mehr Platz.',
     ],
   },
   {
@@ -128,13 +151,38 @@ export const TOUR_STEPS = [
   {
     for: 'gm',
     icon: '🌫️',
-    title: 'Nebel aufdecken',
+    title: 'Karten und Nebel',
     image: 'nebel',
     points: [
-      'Karte anlegen, „Den Spielern zeigen“ – dann aufdecken mit Rechteck, Vieleck oder Pinsel.',
-      'Was du einzeichnest, ist zuerst ein grüner Entwurf. Erst „☀️ Freigeben“ deckt es für alle auf.',
-      'Räume vorbereiten (auch in der Werkstatt) und im Spiel mit einem Tipp aufdecken. Das Raster stellst du im Reiter „📐 Raster“ ein.',
-      '„📺 Tisch-Bildschirm“ gibt dir einen Link für Monitor oder Fernseher – ohne Anmeldung.',
+      'Am besten am Laptop oder Tablet: „＋ Neue Karte“ (Bild hochladen oder aus der Bibliothek), dann „👁️ Den Spielern zeigen“.',
+      'Reiter „🌫️ Nebel“: aufdecken mit Rechteck, Vieleck oder Pinsel. Das ist zuerst ein grüner Entwurf – erst „☀️ Freigeben“ deckt es für alle auf.',
+      'Reiter „🏠 Räume“: Räume vorher einzeichnen (auch in der Werkstatt) und im Spiel mit einem Klick aufdecken.',
+      'Reiter „📐 Raster“: Felder an die Karte anpassen – danach rasten Figuren ein und 📏 Messen zählt richtig.',
+      '„📺 Tisch-Bildschirm“ gibt dir einen Link für Monitor oder Fernseher – ohne Anmeldung, zeigt nie den Nebel-Entwurf.',
+    ],
+  },
+  {
+    for: 'gm',
+    icon: '⚔️',
+    title: 'Figuren und Kampf',
+    image: 'figuren',
+    points: [
+      'Reiter „⚔️ Figuren & Kampf“: links die Karte, rechts Kampf, Figuren und Begegnungen.',
+      '„Alle stehen“ stellt die Helden auf. Monster suchst du im Kompendium (z. B. „Goblin“) – TP und RK kommen mit.',
+      '👁 = versteckt: nur du siehst die Figur (Hinterhalt). Figuren im Nebel sind für Spieler ohnehin unsichtbar.',
+      '„⚔️ Kampf beginnen“ → Spieler tragen ihre Initiative ein, Monster trägst du ein. „Nächster Zug ▶“ springt weiter, besiegte Monster werden übersprungen.',
+      'Schaden und Heilung der Monster direkt in der Liste (🗡️ / 💚). Gewürfelt wird weiter am Tisch.',
+    ],
+  },
+  {
+    for: 'gm',
+    icon: '📋',
+    title: 'Begegnungen vorbereiten',
+    image: 'begegnungen',
+    points: [
+      'Unter „Begegnungen“ planst du Monstergruppen pro Karte (auch schon in der Werkstatt).',
+      'Die App zeigt die Schwierigkeit für eure Gruppe (leicht bis tödlich) und wie viele EP jeder Held bekommt.',
+      'Im Spiel stellt „▶ Aufstellen“ alle Monster auf die Karte – oder „👁‍🗨 Versteckt“ für einen Hinterhalt, den nur du siehst.',
     ],
   },
   {

@@ -26,8 +26,9 @@ body {
 
 /* Wiederverwendbare Bausteine – bitte für neue Seiten mitbenutzen */
 @layer components {
+  /* Ruhiger Kasten: feiner Rahmen, wenig Schatten (wie die Listen auf Startseite und Lobby) */
   .card {
-    @apply rounded-2xl border border-amber-900/40 bg-stone-900/70 p-6 shadow-2xl shadow-black/50 backdrop-blur;
+    @apply rounded-xl border border-stone-800 bg-stone-900/70 p-5 shadow-lg shadow-black/30 backdrop-blur;
   }
   .title {
     @apply font-display tracking-wide text-amber-200;

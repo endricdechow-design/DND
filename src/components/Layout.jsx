@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from '../lib/auth'
 import GiftNotifier from './GiftNotifier'
 import GameLogNotifier from './GameLogNotifier'
@@ -15,6 +15,8 @@ import CompendiumBrowser from './compendium/CompendiumBrowser'
 import { CompendiumProvider, useCompendium } from '../lib/compendium'
 
 export default function Layout({ children }) {
+  // Karten brauchen auf Laptop/Tablet mehr Breite
+  const wide = /\/runde\/[^/]+\/karte/.test(useLocation().pathname)
   return (
     <CompendiumProvider
       renderDialog={({ entryId, houseRules, close }) => (
@@ -33,7 +35,7 @@ export default function Layout({ children }) {
             <UserMenu />
           </div>
         </header>
-        <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
+        <main className={`mx-auto px-4 py-8 ${wide ? 'max-w-7xl' : 'max-w-5xl'}`}>{children}</main>
         <footer className="pb-20 text-center text-xs text-stone-600">Version {__APP_VERSION__}</footer>
         <GiftNotifier />
         <GameLogNotifier />
