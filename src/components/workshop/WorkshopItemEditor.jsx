@@ -8,6 +8,7 @@ import { RARITIES, WORKSHOP_TYPES, imageSizeFor } from '../../data/library'
 import CatalogNameInput from '../library/CatalogNameInput'
 import RoomsOverlay from '../map/RoomsOverlay'
 import GridOverlay from '../map/GridOverlay'
+import EncounterOverlay from '../map/EncounterOverlay'
 import { GRID_TYPES, normalizeGrid } from '../../lib/grid'
 import { ask } from '../../lib/confirm'
 import PriceInput from '../library/PriceInput'
@@ -40,6 +41,8 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
   const [editingRooms, setEditingRooms] = useState(false)
   const [grid, setGrid] = useState(item?.data?.grid ?? null)
   const [editingGrid, setEditingGrid] = useState(false)
+  const [encounters, setEncounters] = useState(item?.data?.encounters ?? [])
+  const [editingEncounters, setEditingEncounters] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -71,6 +74,7 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
           ...(type === 'effect' ? { duration: duration.trim() || undefined } : { duration: undefined }),
           rooms: type === 'map' && rooms.length ? rooms : undefined,
           grid: type === 'map' && grid ? grid : undefined,
+          encounters: type === 'map' && encounters.length ? encounters : undefined,
         },
       }
       const { error } = item
@@ -210,10 +214,25 @@ export default function WorkshopItemEditor({ adventureId, item, defaultType = 'i
             </p>
             <button type="button" className="btn-secondary px-3 py-1.5 text-sm" onClick={() => setEditingGrid(true)}>Raster einstellen</button>
           </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-800 pt-2">
+            <p className="text-sm text-stone-300">⚔️ {encounters.length ? `${encounters.length} ${encounters.length === 1 ? 'Begegnung' : 'Begegnungen'} vorbereitet` : 'Noch keine Begegnungen'}</p>
+            <button type="button" className="btn-secondary px-3 py-1.5 text-sm" onClick={() => setEditingEncounters(true)}>Begegnungen</button>
+          </div>
           <p className="mt-1 text-xs text-stone-500">
-            Für die Nebelkarte: Räume einzeichnen (im Spiel mit einem Tipp aufdecken) und das Raster einstellen (wie groß ist ein Feld?).
+            Für die Nebelkarte: Räume einzeichnen, Raster einstellen und Begegnungen vorbereiten – alles kommt beim Laden in die Runde mit.
           </p>
         </div>
+      )}
+      {editingEncounters && (
+        <EncounterOverlay
+          title={name || 'Karte'}
+          encounters={encounters}
+          onClose={() => setEditingEncounters(false)}
+          onSave={(next) => {
+            setEncounters(next)
+            setEditingEncounters(false)
+          }}
+        />
       )}
       {editingGrid && (
         <GridOverlay

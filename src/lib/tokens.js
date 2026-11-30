@@ -78,3 +78,58 @@ export const TOKEN_RING = {
   monster: '#dc2626',
   npc: '#f59e0b',
 }
+
+/**
+ * Freie Felder für n neue Figuren rund um (cx, cy) – im Raster eingerastet, ohne Doppelbelegung.
+ * cell = Feldbreite als Anteil der Bildbreite, aspect = Bildhöhe / Bildbreite, taken = [[x, y], …]
+ */
+export function freePositions({ n, size = 'medium', cx, cy, cell, aspect = 1, grid, taken = [] }) {
+  const W = 1000
+  const H = 1000 * aspect
+  const step = cell * Math.max(1, cellsFor(size))
+  const used = [...taken]
+  const free = ([x, y]) => used.every(([tx, ty]) => Math.abs(tx - x) > cell * 0.6 || Math.abs(ty - y) * aspect > cell * 0.6)
+  const result = []
+  // Reihen nach unten/oben abwechselnd, in jeder Reihe von der Mitte nach außen
+  for (let row = 0; result.length < n && row < 20; row++) {
+    const dy = ((row % 2 ? -1 : 1) * Math.ceil(row / 2) * step) / aspect
+    for (let k = 0; result.length < n && k < 30; k++) {
+      const dx = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * step
+      const [x, y] = snapToGrid(cx + dx, cy + dy, size, grid, W, H)
+      if (x < 0.01 || x > 0.99 || y < 0.01 || y > 0.99) continue
+      if (free([x, y])) {
+        result.push([x, y])
+        used.push([x, y])
+      }
+    }
+  }
+  while (result.length < n) result.push([cx, cy])
+  return result
+}
+
+/** Neue Monster-Figuren (Zeilen für map_tokens) – nummeriert ab den schon vorhandenen */
+export function monsterTokens({ mapId, monsters, existing, hidden, place }) {
+  const rows = []
+  for (const { key, count } of monsters) {
+    const m = monsterStats(key)
+    if (!m || !count) continue
+    const already = existing.filter((t) => t.monster_key === key).length
+    const pos = freePositions({ n: count, size: m.size, ...place, taken: [...place.taken, ...rows.map((r) => [r.x, r.y])] })
+    for (let i = 0; i < count; i++) {
+      rows.push({
+        map_id: mapId,
+        kind: 'monster',
+        monster_key: key,
+        name: count + already > 1 ? `${m.name} ${already + i + 1}` : m.name,
+        size: m.size,
+        hp_current: m.hp,
+        hp_max: m.hp,
+        ac: m.ac,
+        hidden,
+        x: pos[i][0],
+        y: pos[i][1],
+      })
+    }
+  }
+  return rows
+}

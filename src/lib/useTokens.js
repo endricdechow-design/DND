@@ -18,7 +18,7 @@ export function useTokens(gameId) {
   const reload = useCallback(async () => {
     const [{ data: t, error: e1 }, { data: c }, { data: cs }] = await Promise.all([
       supabase.from('map_tokens').select('*').eq('game_id', gameId).order('created_at'),
-      supabase.from('party_cards').select('character_id, user_id, name, race, avatar_url, class, hp_percent, conditions').eq('game_id', gameId),
+      supabase.from('party_cards').select('character_id, user_id, name, race, level, avatar_url, class, hp_percent, conditions').eq('game_id', gameId),
       supabase.from('combat_state').select('*').eq('game_id', gameId).maybeSingle(),
     ])
     // Fehlt die Tabelle noch (Migration 015 nicht ausgeführt), einfach ohne Figuren weitermachen

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MONSTER_LIST, TOKEN_SIZES, cellsFor, snapToGrid } from '../../lib/tokens'
+import { MONSTER_LIST, TOKEN_SIZES, freePositions, monsterTokens } from '../../lib/tokens'
 import { ask } from '../../lib/confirm'
 
 const norm = (t) => t.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss')
@@ -21,31 +21,8 @@ export default function FiguresPanel({ map, tokens, heroes, actions, place, sele
     ? MONSTER_LIST.filter((m) => norm(m.name).includes(norm(monsterQuery.trim()))).slice(0, 6)
     : []
 
-  // Neue Figuren auf freie Felder rund um die Mitte der aktuellen Ansicht stellen (im Raster eingerastet)
-  const positions = (n, size = 'medium') => {
-    const { cx, cy, cell, aspect, grid } = place()
-    const W = 1000
-    const H = 1000 * aspect
-    const step = cell * Math.max(1, cellsFor(size))
-    const taken = onMap.map((t) => [t.x, t.y])
-    const free = ([x, y]) => taken.every(([tx, ty]) => Math.abs(tx - x) > cell * 0.6 || Math.abs(ty - y) * aspect > cell * 0.6)
-    const result = []
-    // Reihen nach unten/oben abwechselnd, in jeder Reihe von der Mitte nach außen
-    for (let row = 0; result.length < n && row < 20; row++) {
-      const dy = (row % 2 ? -1 : 1) * Math.ceil(row / 2) * step / aspect
-      for (let k = 0; result.length < n && k < 30; k++) {
-        const dx = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * step
-        const [x, y] = snapToGrid(cx + dx, cy + dy, size, grid, W, H)
-        if (x < 0.01 || x > 0.99 || y < 0.01 || y > 0.99) continue
-        if (free([x, y])) {
-          result.push([x, y])
-          taken.push([x, y])
-        }
-      }
-    }
-    while (result.length < n) result.push([cx, cy])
-    return result
-  }
+  // Neue Figuren auf freie Felder rund um die Mitte der aktuellen Ansicht stellen
+  const positions = (n, size = 'medium') => freePositions({ n, size, ...place(), taken: onMap.map((t) => [t.x, t.y]) })
 
   function addHeroes() {
     const pos = positions(missingHeroes.length)
@@ -53,23 +30,7 @@ export default function FiguresPanel({ map, tokens, heroes, actions, place, sele
   }
 
   function addMonster(m) {
-    const existing = onMap.filter((t) => t.monster_key === m.key).length
-    const pos = positions(count, m.size)
-    actions.add(
-      Array.from({ length: count }, (_, i) => ({
-        map_id: map.id,
-        kind: 'monster',
-        monster_key: m.key,
-        name: count + existing > 1 ? `${m.name} ${existing + i + 1}` : m.name,
-        size: m.size,
-        hp_current: m.hp,
-        hp_max: m.hp,
-        ac: m.ac,
-        hidden: hiddenNew,
-        x: pos[i][0],
-        y: pos[i][1],
-      }))
-    )
+    actions.add(monsterTokens({ mapId: map.id, monsters: [{ key: m.key, count }], existing: onMap, hidden: hiddenNew, place: { ...place(), taken: onMap.map((t) => [t.x, t.y]) } }))
     setMonsterQuery('')
   }
 

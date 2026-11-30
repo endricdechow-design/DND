@@ -19,7 +19,7 @@ export async function createMapFromFile(gameId, name, file) {
 /**
  * Neue Nebelkarte aus einer Karte der Bibliothek. Das Bild wird kopiert,
  * damit die Nebelkarte bleibt, auch wenn der Bibliothekseintrag gelöscht wird.
- * Vorbereitete Räume und das Raster (aus der Werkstatt) werden übernommen.
+ * Vorbereitete Räume, Raster und Begegnungen (aus der Werkstatt) werden übernommen.
  */
 export async function createMapFromLibrary(gameId, item) {
   const id = crypto.randomUUID()
@@ -32,7 +32,10 @@ export async function createMapFromLibrary(gameId, item) {
     const { error } = await supabase.storage.from('library').copy(from, to)
     if (!error) imageUrl = supabase.storage.from('library').getPublicUrl(to).data.publicUrl
   }
-  return insertMap({ id, game_id: gameId, name: item.name.slice(0, 80), image_url: imageUrl, rooms: item.data?.rooms ?? [], grid: item.data?.grid ?? null })
+  const row = { id, game_id: gameId, name: item.name.slice(0, 80), image_url: imageUrl, rooms: item.data?.rooms ?? [], grid: item.data?.grid ?? null }
+  // Begegnungen nur mitschicken, wenn es welche gibt (funktioniert so auch ohne Migration 016)
+  if (item.data?.encounters?.length) row.encounters = item.data.encounters
+  return insertMap(row)
 }
 
 async function insertMap(row) {

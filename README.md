@@ -65,7 +65,7 @@ Eine Web-App für unsere Dungeons & Dragons (5e) Runde – gebaut mit Claude.
 4. ✅ Bibliothek des Spielleiters: Karten, Gegenstände, Effekte – freischalten & zuteilen
 5. ✅ Nebelkarte + Tisch-Bildschirm (Kampffeld Etappe 1)
 6. ✅ Kampffeld Etappe 2: Spielfiguren per Drag & Drop, Raster
-7. ✅ Kampffeld Etappe 3: Initiative, Lebensbalken an Figuren (Begegnungen aus der Werkstatt folgen)
+7. ✅ Kampffeld Etappe 3: Initiative, Lebensbalken an Figuren, Begegnungen mit Schwierigkeitsrechner (auch in der Werkstatt)
 8. ⬜ Extras: Abenteuer-Tagebuch
 
 *Gewürfelt wird bewusst weiter mit echten Würfeln am Tisch.*
@@ -73,8 +73,6 @@ Eine Web-App für unsere Dungeons & Dragons (5e) Runde – gebaut mit Claude.
 ## Offene Punkte
 
 - ⬜ Zauber der Grade 4–9 ergänzen (sobald die Charaktere höhere Stufen erreichen)
-- ⬜ Werkstatt Etappe 2: Szenen und Begegnungen mit Schwierigkeitsrechner, „Szene starten“
-- ⬜ Kampffeld Etappe 2 und 3 (Figuren, Raster, Initiative)
 
 ## Lizenz der Regelinhalte
 

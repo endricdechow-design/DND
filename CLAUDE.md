@@ -59,6 +59,9 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   (Daten + Aktionen, live), Logik `src/lib/tokens.js` (Größen, Einrasten `snapToGrid`, `initiativeOrder`, `monsterStats`),
   Komponenten `map/TokenLayer.jsx` (in MapCanvas, Figuren im Nebel sind für Spieler unsichtbar), `map/CombatTracker.jsx`,
   `map/FiguresPanel.jsx` (Reiter „⚔️ Figuren & Kampf“). Würfeln weiterhin am Tisch – nur Ergebnisse eintragen.
+- Begegnungen (Migration 016, nur neue Spalte `battle_maps.encounters` `[{ id, name, notes, monsters: [{ key, count }] }]`):
+  Werkstatt speichert sie in `data.encounters` der Karte (wird beim Anlegen übernommen). Schwierigkeit `src/lib/encounters.js`
+  (EP-Schwellen je Stufe, Gruppen-Aufschlag), Editor `map/EncounterEditor.jsx`, im Spiel `map/EncounterList.jsx` („▶ Aufstellen“).
 - Tisch-Bildschirm: `/tisch/:code` (`TablePage.jsx`, **ohne Anmeldung**, außerhalb von Layout). Tabelle `game_displays`
   (Code je Runde), RPCs `get_display_code`, `renew_display_code`, `get_display_state(code)` (auch für `anon`, liefert nie Räume),
   `get_display_version(code)` (Migration 013: winziger Stand, der Bildschirm lädt nur bei Änderung neu). Pinselstriche werden

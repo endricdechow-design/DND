@@ -7,6 +7,7 @@ import RoomsEditor from './RoomsEditor'
 import GridEditor from './GridEditor'
 import FiguresPanel from './FiguresPanel'
 import CombatTracker from './CombatTracker'
+import EncounterList from './EncounterList'
 import { hasGrid, normalizeGrid } from '../../lib/grid'
 import NameDialog from '../NameDialog'
 import { ask } from '../../lib/confirm'
@@ -144,6 +145,7 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
               selectedId={selectedTokenId}
               onSelect={(t) => setSelectedTokenId(t.id)}
             />
+            <div className="space-y-4">
             <FiguresPanel
               map={map}
               tokens={tokenApi.tokens}
@@ -153,6 +155,18 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, m
               selected={selectedToken}
               onDeselect={() => setSelectedTokenId(null)}
             />
+            {!selectedToken && (
+              <EncounterList
+                map={map}
+                tokens={tokenApi.tokens}
+                partyLevels={tokenApi.heroes.map((h) => h.level ?? 1)}
+                actions={tokenApi}
+                place={place}
+                combat={tokenApi.combat}
+                onUpdate={onUpdate}
+              />
+            )}
+            </div>
           </div>
         </div>
       ) : tab === 'grid' ? (

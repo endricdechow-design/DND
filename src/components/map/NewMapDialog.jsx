@@ -91,6 +91,7 @@ export default function NewMapDialog({ gameId, onCreated }) {
                       {m.folder ? `📁 ${m.folder}` : ''}
                       {m.data?.rooms?.length ? ` · 🏠 ${m.data.rooms.length} Räume vorbereitet` : ''}
                       {m.data?.grid ? ' · 📐 Raster eingestellt' : ''}
+                      {m.data?.encounters?.length ? ` · ⚔️ ${m.data.encounters.length} Begegnungen` : ''}
                     </span>
                   </span>
                 </button>
