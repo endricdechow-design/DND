@@ -64,8 +64,8 @@ Eine Web-App für unsere Dungeons & Dragons (5e) Runde – gebaut mit Claude.
 3. ✅ Gruppenansicht: Avatar-Köpfe, Klick zeigt Charakterkarte (mit Sichtbarkeitsstufen)
 4. ✅ Bibliothek des Spielleiters: Karten, Gegenstände, Effekte – freischalten & zuteilen
 5. ✅ Nebelkarte + Tisch-Bildschirm (Kampffeld Etappe 1)
-6. ⬜ Kampffeld Etappe 2: Spielfiguren per Drag & Drop, Raster
-7. ⬜ Kampffeld Etappe 3: Initiative, Lebensbalken an Figuren, Begegnungen aus der Werkstatt
+6. ✅ Kampffeld Etappe 2: Spielfiguren per Drag & Drop, Raster
+7. ✅ Kampffeld Etappe 3: Initiative, Lebensbalken an Figuren (Begegnungen aus der Werkstatt folgen)
 8. ⬜ Extras: Abenteuer-Tagebuch
 
 *Gewürfelt wird bewusst weiter mit echten Würfeln am Tisch.*

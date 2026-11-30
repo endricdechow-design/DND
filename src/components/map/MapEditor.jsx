@@ -5,6 +5,8 @@ import MapToolbar from './MapToolbar'
 import RoomList from './RoomList'
 import RoomsEditor from './RoomsEditor'
 import GridEditor from './GridEditor'
+import FiguresPanel from './FiguresPanel'
+import CombatTracker from './CombatTracker'
 import { hasGrid, normalizeGrid } from '../../lib/grid'
 import NameDialog from '../NameDialog'
 import { ask } from '../../lib/confirm'
@@ -13,7 +15,7 @@ import { ask } from '../../lib/confirm'
  * Spielleiter: Nebel aufdecken/verdecken, Räume vorbereiten, Tisch-Bildschirm lenken.
  * onUpdate(patch) speichert Änderungen an der Karte (fog, rooms, view, name).
  */
-export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
+export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, myUserId }) {
   const [tab, setTab] = useState('fog') // 'fog' | 'rooms'
   const [tool, setTool] = useState('rect')
   const [brush, setBrush] = useState(BRUSH_SIZES[1].r)
@@ -24,6 +26,29 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
 
   const fog = map.fog ?? []
   const gridOrNull = hasGrid(map.grid) ? normalizeGrid(map.grid) : null
+  const [selectedTokenId, setSelectedTokenId] = useState(null)
+  const mapTokens = (tokenApi?.tokens ?? []).filter((t) => t.map_id === map.id)
+  const selectedToken = mapTokens.find((t) => t.id === selectedTokenId) ?? null
+  const figuresViewRef = useRef(null)
+  // Neue Figuren: Mitte der aktuellen Ansicht, Feldbreite als Bildanteil
+  const place = () => {
+    const v = (tab === 'figures' ? figuresViewRef : viewRef).current?.() ?? { cx: 0.5, cy: 0.5, aspect: 1 }
+    return { cx: v.cx, cy: v.cy, aspect: v.aspect ?? 1, grid: gridOrNull, cell: gridOrNull ? gridOrNull.size : 1 / 24 }
+  }
+  const tokenProps = tokenApi
+    ? {
+        tokens: mapTokens,
+        tokenGrid: gridOrNull,
+        canMoveToken: () => true,
+        onTokenMove: (token, x, y) => tokenApi.move(token, x, y),
+        onTokenSelect: (token) => {
+          setSelectedTokenId(token.id)
+          setTab('figures')
+        },
+        selectedTokenId,
+        currentTokenId: tokenApi.combat?.active ? tokenApi.combat.current_token_id : null,
+      }
+    : {}
   const rooms = map.rooms ?? []
   const addOp = (op) => onUpdate({ fog: [...fog, op] })
 
@@ -82,6 +107,7 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
           ['fog', '🌫️ Nebel'],
           ['rooms', `🏠 Räume (${rooms.length})`],
           ['grid', '📐 Raster'],
+          ...(tokenApi ? [['figures', `⚔️ Figuren & Kampf (${mapTokens.length})`]] : []),
         ].map(([key, label]) => (
           <button
             key={key}
@@ -94,7 +120,42 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
         ))}
       </div>
 
-      {tab === 'grid' ? (
+      {tab === 'figures' && tokenApi ? (
+        <div className="space-y-4">
+          {tokenApi.error && <p className="alert-error">{tokenApi.error}</p>}
+          <MapCanvas
+            imageUrl={map.image_url}
+            grid={gridOrNull}
+            ops={fog}
+            fogStyle="gm"
+            tool="move"
+            viewRef={figuresViewRef}
+            className="h-[60vh] min-h-80 rounded-xl border border-stone-800"
+            {...tokenProps}
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <CombatTracker
+              tokens={mapTokens}
+              combat={tokenApi.combat}
+              isGM
+              myUserId={myUserId}
+              actions={tokenApi}
+              mapId={map.id}
+              selectedId={selectedTokenId}
+              onSelect={(t) => setSelectedTokenId(t.id)}
+            />
+            <FiguresPanel
+              map={map}
+              tokens={tokenApi.tokens}
+              heroes={tokenApi.heroes}
+              actions={tokenApi}
+              place={place}
+              selected={selectedToken}
+              onDeselect={() => setSelectedTokenId(null)}
+            />
+          </div>
+        </div>
+      ) : tab === 'grid' ? (
         <GridEditor imageUrl={map.image_url} rooms={rooms} grid={map.grid} onSave={(grid) => onUpdate({ grid })} />
       ) : tab === 'rooms' ? (
         <RoomsEditor imageUrl={map.image_url} rooms={rooms} grid={gridOrNull} onChange={(next) => onUpdate({ rooms: next })} />
@@ -148,6 +209,7 @@ export default function MapEditor({ map, onUpdate, onShow, onDelete }) {
             brushR={brush}
             onShape={(shape) => draw({ ...shape, mode })}
             viewRef={viewRef}
+            {...tokenProps}
             className="h-[65vh] min-h-80 rounded-xl border border-stone-800"
           />
 

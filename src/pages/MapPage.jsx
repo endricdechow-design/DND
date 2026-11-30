@@ -4,7 +4,9 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { translateError } from '../lib/errors'
 import { deleteMap } from '../lib/maps'
-import { playerGrid } from '../lib/grid'
+import { normalizeGrid, playerGrid } from '../lib/grid'
+import { useTokens } from '../lib/useTokens'
+import CombatTracker from '../components/map/CombatTracker'
 import { useCompendium } from '../lib/compendium'
 import GameNav from '../components/GameNav'
 import GameMasterBanner from '../components/GameMasterBanner'
@@ -36,6 +38,7 @@ function Maps({ gameId }) {
   const channelRef = useRef(null)
   const roleRef = useRef(null)
   const { open: openCompendium } = useCompendium()
+  const tokenApi = useTokens(gameId)
 
   const isGM = role === 'gm'
 
@@ -104,7 +107,30 @@ function Maps({ gameId }) {
         </PageHeader>
         {error && <p className="alert-error">{error}</p>}
         {map ? (
-          <MapCanvas key={map.id} imageUrl={map.image_url} ops={map.fog} grid={playerGrid(map.grid)} fogStyle="opaque" className="h-[70vh] min-h-80 rounded-2xl border border-stone-800" />
+          <>
+            <MapCanvas
+              key={map.id}
+              imageUrl={map.image_url}
+              ops={map.fog}
+              grid={playerGrid(map.grid)}
+              tokenGrid={normalizeGrid(map.grid).type === 'world' ? null : normalizeGrid(map.grid)}
+              fogStyle="opaque"
+              tokens={tokenApi.tokens.filter((t) => t.map_id === map.id)}
+              canMoveToken={(t) => t.kind === 'hero' && t.ownerId === profile.id}
+              onTokenMove={(t, x, y) => tokenApi.move(t, x, y)}
+              currentTokenId={tokenApi.combat?.active ? tokenApi.combat.current_token_id : null}
+              className="h-[70vh] min-h-80 rounded-2xl border border-stone-800"
+            />
+            {tokenApi.error && <p className="alert-error">{tokenApi.error}</p>}
+            <CombatTracker
+              tokens={tokenApi.tokens.filter((t) => t.map_id === map.id)}
+              combat={tokenApi.combat}
+              isGM={false}
+              myUserId={profile.id}
+              actions={tokenApi}
+              mapId={map.id}
+            />
+          </>
         ) : (
           <p className="card text-center text-stone-400">🌫️ Der Spielleiter zeigt gerade keine Karte. Sobald er eine zeigt, erscheint sie hier von selbst.</p>
         )}
@@ -201,6 +227,8 @@ function Maps({ gameId }) {
             onUpdate={(patch) => update(selected, patch)}
             onShow={(active) => show(selected, active)}
             onDelete={() => remove(selected)}
+            tokenApi={tokenApi}
+            myUserId={profile.id}
           />
         </>
       )}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gridOpacity, normalizeGrid, roomSizeLabel } from '../../lib/grid'
+import TokenLayer from './TokenLayer'
 import { CLOUD_TILE, FOG_COLOR, cloudTexture, isRoomRevealed, renderFog, roundPoint, shapeCenter, simplifyStroke } from '../../lib/fog'
 
 const FOG_RES = 1600 // Auflösung des Nebels (Pixel Breite) – reicht für weiche Kanten
@@ -28,6 +29,13 @@ export default function MapCanvas({
   viewRef,
   grid = null, // Raster (siehe lib/grid.js) – null = keins anzeigen
   previewShapes = [], // Entwurf des Spielleiters: grün umrandet, noch nicht freigegeben
+  tokens = [], // Figuren (siehe lib/useTokens.js)
+  canMoveToken, // (token) => darf ich ziehen?
+  onTokenMove, // (token, x, y)
+  onTokenSelect, // (token)
+  selectedTokenId,
+  currentTokenId, // Kampf: wer ist am Zug
+  tokenGrid, // Raster zum Einrasten (auch wenn es für Spieler nicht angezeigt wird)
   gridAlways = false, // beim Einstellen: Raster immer voll sichtbar, egal wie weit herausgezoomt
   className = '',
 }) {
@@ -90,6 +98,7 @@ export default function MapCanvas({
         cx: Math.round(((box.cw / 2 - view.tx) / (s * img.nw)) * 1000) / 1000,
         cy: Math.round(((box.ch / 2 - view.ty) / (s * img.nh)) * 1000) / 1000,
         zoom: Math.round((s / fitScale) * 100) / 100,
+        aspect: img.nh / img.nw, // für das Aufstellen von Figuren (Raster in Bildanteilen)
       }
     }
   }, [viewRef, view, img, box, fitScale])
@@ -274,6 +283,22 @@ export default function MapCanvas({
 
   const center = () => (box ? [box.cw / 2, box.ch / 2] : [0, 0])
 
+  // Spieler/Tisch: Figuren im Nebel nicht zeigen (Nebel-Pixel an der Figurenmitte prüfen)
+  const isVisible =
+    fogStyle === 'opaque'
+      ? (token) => {
+          const a = fogA.current
+          if (!a || !ready) return false
+          const px = Math.round(margin + token.x * fogW)
+          const py = Math.round(margin + token.y * fogH)
+          try {
+            return a.getContext('2d').getImageData(px, py, 1, 1).data[3] < 140
+          } catch {
+            return true
+          }
+        }
+      : null
+
   return (
     <div
       ref={boxRef}
@@ -358,6 +383,20 @@ export default function MapCanvas({
             {previewShapes.map((shape, i) => <PreviewShape key={i} shape={shape} img={img} />)}
             {draft && <DraftShape draft={draft} img={img} />}
           </svg>
+        )}
+        {img && view && tokens.length > 0 && (
+          <TokenLayer
+            tokens={tokens}
+            img={img}
+            scale={view.s}
+            grid={tokenGrid ?? grid}
+            canMove={controlled ? () => false : canMoveToken}
+            onMove={onTokenMove}
+            onSelect={onTokenSelect}
+            selectedId={selectedTokenId}
+            currentId={currentTokenId}
+            isVisible={isVisible}
+          />
         )}
       </div>
 

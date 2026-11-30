@@ -53,6 +53,12 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Raster (Migration 014): `battle_maps.grid` jsonb `{ type, size, ox, oy, meters, show }` (Anteile der Bildbreite), Logik in
   `src/lib/grid.js` (`normalizeGrid`, `gridFromCell`, `playerGrid`, `roomSizeLabel`, Ausblenden beim Herauszoomen `gridOpacity`).
   Einstellen in `map/GridEditor.jsx` (Reiter „📐 Raster“, Werkstatt über `GridOverlay`, gespeichert in `data.grid`).
+- Spielfiguren + Kampf (Migration 015, nur neue Tabellen): `map_tokens` (kind hero/monster/npc, x/y relativ, size, hp, ac,
+  `hidden` = nur SL, `initiative`), `combat_state` (je Runde: active, round, current_token_id). Spieler bewegen nur den eigenen
+  Helden (RPC `move_token`) und tragen ihre Initiative ein (`set_initiative`); alles andere nur SL. Hook `src/lib/useTokens.js`
+  (Daten + Aktionen, live), Logik `src/lib/tokens.js` (Größen, Einrasten `snapToGrid`, `initiativeOrder`, `monsterStats`),
+  Komponenten `map/TokenLayer.jsx` (in MapCanvas, Figuren im Nebel sind für Spieler unsichtbar), `map/CombatTracker.jsx`,
+  `map/FiguresPanel.jsx` (Reiter „⚔️ Figuren & Kampf“). Würfeln weiterhin am Tisch – nur Ergebnisse eintragen.
 - Tisch-Bildschirm: `/tisch/:code` (`TablePage.jsx`, **ohne Anmeldung**, außerhalb von Layout). Tabelle `game_displays`
   (Code je Runde), RPCs `get_display_code`, `renew_display_code`, `get_display_state(code)` (auch für `anon`, liefert nie Räume),
   `get_display_version(code)` (Migration 013: winziger Stand, der Bildschirm lädt nur bei Änderung neu). Pinselstriche werden

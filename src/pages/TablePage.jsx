@@ -3,6 +3,8 @@ import { useParams } from 'react-router'
 import { supabase } from '../lib/supabase'
 import MapCanvas from '../components/map/MapCanvas'
 import { playerGrid } from '../lib/grid'
+import { initiativeOrder } from '../lib/tokens'
+import { CLASS_ICONS } from '../lib/party'
 
 /**
  * Tisch-Bildschirm: zeigt dauerhaft die Karte, die der Spielleiter gerade zeigt –
@@ -123,7 +125,17 @@ export default function TablePage() {
           </p>
         </Center>
       ) : map ? (
-        <MapCanvas key={map.id} imageUrl={map.image_url} ops={map.fog} grid={playerGrid(map.grid)} fogStyle="opaque" followView={map.view ?? null} className="h-full w-full" />
+        <MapCanvas
+          key={map.id}
+          imageUrl={map.image_url}
+          ops={map.fog}
+          grid={playerGrid(map.grid)}
+          fogStyle="opaque"
+          followView={map.view ?? null}
+          tokens={state.tokens ?? []}
+          currentTokenId={state.combat?.active ? state.combat.current_token_id : null}
+          className="h-full w-full"
+        />
       ) : (
         <Center>
           <p className="text-6xl">🐉</p>
@@ -131,6 +143,8 @@ export default function TablePage() {
           <p className="animate-pulse text-stone-500">Warte auf die Karte des Spielleiters …</p>
         </Center>
       )}
+
+      {map && state.combat?.active && <TableCombat tokens={state.tokens ?? []} combat={state.combat} />}
 
       {banner && (
         <div className="pointer-events-none absolute left-1/2 top-6 -translate-x-1/2 rounded-full border border-amber-700/60 bg-stone-950/85 px-6 py-2 font-display text-2xl text-amber-200 shadow-2xl">
@@ -155,4 +169,30 @@ export default function TablePage() {
 
 function Center({ children }) {
   return <div className="flex h-full flex-col items-center justify-center gap-3 p-6">{children}</div>
+}
+
+// Kampf-Reihenfolge am Rand des Tisch-Bildschirms
+function TableCombat({ tokens, combat }) {
+  const order = initiativeOrder(tokens)
+  return (
+    <div className="pointer-events-none absolute bottom-4 left-4 max-h-[70vh] w-64 overflow-hidden rounded-2xl border border-amber-800/60 bg-stone-950/85 shadow-2xl backdrop-blur">
+      <p className="border-b border-stone-800 px-4 py-2 font-display text-lg font-bold text-amber-200">⚔️ Runde {combat.round}</p>
+      <ul className="divide-y divide-stone-800/70">
+        {order.map((t) => {
+          const current = t.id === combat.current_token_id
+          const dead = t.kind !== 'hero' && t.hp_percent === 0
+          return (
+            <li key={t.id} className={`flex items-center gap-2 px-3 py-1.5 ${current ? 'bg-amber-500/25' : ''} ${dead ? 'opacity-40' : ''}`}>
+              <span className="w-7 text-right font-bold text-amber-300">{t.initiative}</span>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 ${t.kind === 'hero' ? 'border-violet-500' : t.kind === 'npc' ? 'border-amber-500' : 'border-red-600'}`}>
+                {t.image_url ? <img src={t.image_url} alt="" className="h-full w-full object-cover" /> : <span aria-hidden>{t.kind === 'hero' ? CLASS_ICONS[t.class] ?? '🧝' : t.kind === 'npc' ? '🧑' : '👹'}</span>}
+              </span>
+              <span className={`truncate ${current ? 'font-bold text-amber-100' : 'text-stone-200'}`}>{current && '▶ '}{t.name}</span>
+            </li>
+          )
+        })}
+        {!order.length && <li className="px-4 py-3 text-sm text-stone-400">🎲 Würfelt eure Initiative …</li>}
+      </ul>
+    </div>
+  )
 }
