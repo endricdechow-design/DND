@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { translateError } from '../../lib/errors'
@@ -10,6 +11,9 @@ import { FEEDBACK_CATEGORIES } from '../../data/feedback'
 /** Kleiner runder 💬-Knopf unten rechts (am Handy über der unteren Navigation) */
 export default function FeedbackButton() {
   const [open, setOpen] = useState(false)
+  // Auf der Karte würde der Knopf die Zoom-Knöpfe verdecken – Feedback gibt es dort über das Profil-Menü
+  const onMap = /\/runde\/[^/]+\/karte/.test(useLocation().pathname)
+  if (onMap && !open) return null
   return (
     <>
       <button

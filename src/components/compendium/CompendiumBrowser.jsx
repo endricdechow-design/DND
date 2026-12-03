@@ -133,7 +133,7 @@ export default function CompendiumBrowser({ houseRules = [], initialEntryId = nu
               >
                 <span className="text-xl">{CATEGORIES[cat].icon}</span>
                 <span className="mt-1 block text-sm font-semibold text-stone-100">{CATEGORIES[cat].name}</span>
-                <span className="text-xs text-stone-500">{entriesInCategory(cat, houseRules).length} Einträge</span>
+                <span className="text-xs text-stone-500">{entriesInCategory(cat, houseRules).length === 1 ? '1 Eintrag' : `${entriesInCategory(cat, houseRules).length} Einträge`}</span>
               </button>
             ))}
           </div>
