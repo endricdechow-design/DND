@@ -101,7 +101,11 @@ export function armorClass({ classKey, armorKey = 'none', shield = false, abilit
     ac = 10 + dex
     const canUseUnarmored = cls?.unarmored && !(cls.unarmoredNoShield && shield)
     if (canUseUnarmored) ac = Math.max(ac, 10 + dex + abilityMod(abilities[cls.unarmored]))
+  } else if (armor.type === 'heavy') {
+    // Schwere Rüstung: Geschicklichkeit zählt gar nicht – auch kein Minus
+    ac = armor.base
   } else {
+    // Leicht: volle GES; mittel: höchstens +2 (ein Minus zählt aber)
     ac = armor.base + (armor.dexMax === null ? dex : Math.min(dex, armor.dexMax))
   }
   return ac + (shield ? 2 : 0)
@@ -159,7 +163,7 @@ export function deriveCharacter(character) {
   }
 
   let spellcasting = null
-  if (cls?.spellcasting) {
+  if (cls?.spellcasting && level >= (cls.spellcastingFrom ?? 1)) {
     const mod = mods[cls.spellcasting]
     spellcasting = { ability: cls.spellcasting, dc: 8 + prof + mod, attack: prof + mod }
   }

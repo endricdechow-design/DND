@@ -235,12 +235,14 @@ export const CLASSES = [
     key: 'paladin', name: 'Paladin', icon: '🛡️', hitDie: 10, saves: ['wis', 'cha'], primary: ['str', 'cha'],
     blurb: 'Heiliger Krieger, gebunden an einen Eid.',
     skillChoices: { count: 2, from: ['athletics', 'insight', 'intimidation', 'medicine', 'persuasion', 'religion'] },
+    spellcasting: 'cha', spellcastingFrom: 2, // Halbzauberer: Zauberwirken ab Stufe 2
     features: [['Göttliches Gespür', 'Spüre Untote, Unholde und Himmlische in der Nähe.'], ['Handauflegen', 'Heilpool von 5 × Stufe Trefferpunkten pro langer Rast.']],
   },
   {
     key: 'ranger', name: 'Waldläufer', icon: '🏹', hitDie: 10, saves: ['str', 'dex'], primary: ['dex', 'wis'],
     blurb: 'Fährtenleser und Jäger der Wildnis.',
     skillChoices: { count: 3, from: ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival'] },
+    spellcasting: 'wis', spellcastingFrom: 2, // Halbzauberer: Zauberwirken ab Stufe 2
     features: [['Erzfeind', 'Vorteil beim Aufspüren einer gewählten Gegnerart.'], ['Erfahrener Entdecker', 'In deinem bevorzugten Gelände bist du kaum zu stoppen.']],
   },
   {

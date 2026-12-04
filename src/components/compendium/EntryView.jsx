@@ -169,7 +169,7 @@ export default function EntryView({ entry, onOpen, isFavorite, onToggleFavorite 
         <>
           <p className="text-sm text-stone-400">
             Trefferwürfel W{entry.cls.hitDie} · Rettungswürfe {entry.cls.saves.map(abilityShort).join(', ')} · Wichtig: {entry.cls.primary.map(abilityShort).join('/')}
-            {entry.cls.spellcasting ? ` · Zaubert mit ${abilityShort(entry.cls.spellcasting)}` : ''}
+            {entry.cls.spellcasting ? ` · Zaubert mit ${abilityShort(entry.cls.spellcasting)}${entry.cls.spellcastingFrom > 1 ? ` (ab Stufe ${entry.cls.spellcastingFrom})` : ''}` : ''}
           </p>
           <p className="text-sm text-stone-400">Fertigkeiten ({entry.cls.skillChoices.count} wählen): {entry.cls.skillChoices.from.map(skillName).join(', ')}</p>
           <TraitList items={[...entry.cls.features.map(([n, t]) => [`${n} (St. 1)`, t]), ...featuresUpTo(entry.cls.key, 20)]} />
