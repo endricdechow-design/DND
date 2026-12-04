@@ -3,7 +3,7 @@ import { abilityMod, finalAbilities, formatMod, defaultAbilities, pointBuySpent 
 import { StepSection } from './ChoiceGrid'
 
 const METHODS = [
-  { key: 'standard', name: 'Standardwerte', hint: 'Verteile 15, 14, 13, 12, 10 und 8. Am einfachsten!' },
+  { key: 'standard', name: 'Standardwerte', hint: 'Verteile 15, 14, 13, 12, 10 und 8. Der Volksbonus kommt automatisch dazu.' },
   { key: 'pointbuy', name: 'Punktekauf', hint: `Kaufe Werte von 8 bis 15 mit ${POINT_BUY_BUDGET} Punkten.` },
   { key: 'manual', name: 'Gewürfelt / Eigene', hint: 'Trage gewürfelte Werte ein (oder lass die App würfeln).' },
 ]
@@ -21,7 +21,12 @@ export default function AbilityStep({ draft, update }) {
 
   const setBase = (key, value) => update({ baseAbilities: { ...base, [key]: value } })
   const spent = pointBuySpent(base)
-  const usedStandard = Object.values(base).filter((v) => v !== null)
+  // Standardwerte: Wählt man einen Wert, der schon vergeben ist, tauschen die beiden Attribute
+  const pickStandard = (key, value) => {
+    const other = value === null ? null : ABILITIES.find((a) => a.key !== key && base[a.key] === value)
+    update({ baseAbilities: { ...base, [key]: value, ...(other ? { [other.key]: base[key] ?? null } : {}) } })
+  }
+  const usedBy = (n, key) => ABILITIES.find((a) => a.key !== key && base[a.key] === n)
 
   return (
     <div className="space-y-6">
@@ -83,12 +88,17 @@ export default function AbilityStep({ draft, update }) {
                   <select
                     className="input py-2"
                     value={value ?? ''}
-                    onChange={(e) => setBase(ability.key, e.target.value === '' ? null : Number(e.target.value))}
+                    onChange={(e) => pickStandard(ability.key, e.target.value === '' ? null : Number(e.target.value))}
                   >
                     <option value="">– wählen –</option>
-                    {STANDARD_ARRAY.map((n) => (
-                      <option key={n} value={n} disabled={n !== value && usedStandard.includes(n)}>{n}</option>
-                    ))}
+                    {STANDARD_ARRAY.map((n) => {
+                      const owner = usedBy(n, ability.key)
+                      return (
+                        <option key={n} value={n}>
+                          {n}{owner ? ` (tauscht mit ${owner.short})` : ''}
+                        </option>
+                      )
+                    })}
                   </select>
                 )}
 
