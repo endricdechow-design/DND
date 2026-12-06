@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from '../lib/supabase'
+import { linkError, supabase } from '../lib/supabase'
 import { translateError } from '../lib/errors'
 import { cloudTexture } from '../lib/fog'
 
@@ -9,7 +9,7 @@ export default function AuthPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(linkError ?? '')
   const [info, setInfo] = useState('')
 
   const isRegister = mode === 'register'
