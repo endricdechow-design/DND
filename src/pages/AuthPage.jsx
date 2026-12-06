@@ -4,7 +4,7 @@ import { translateError } from '../lib/errors'
 import { cloudTexture } from '../lib/fog'
 
 export default function AuthPage() {
-  const [mode, setMode] = useState('login') // 'login' oder 'register'
+  const [mode, setMode] = useState('login') // 'login', 'register' oder 'reset' (Passwort vergessen)
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -13,6 +13,7 @@ export default function AuthPage() {
   const [info, setInfo] = useState('')
 
   const isRegister = mode === 'register'
+  const isReset = mode === 'reset'
 
   function switchMode(newMode) {
     setMode(newMode)
@@ -27,7 +28,12 @@ export default function AuthPage() {
     setBusy(true)
 
     try {
-      if (isRegister) {
+      if (isReset) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin + '/' })
+        if (error) throw error
+        // Aus Datenschutzgründen sagen wir nicht, ob es die Adresse gibt
+        setInfo('Wenn es ein Konto mit dieser E-Mail-Adresse gibt, kommt gleich eine Mail mit einem Link. Schau auch im Spam-Ordner nach. Der Link öffnet die App, dort legst du ein neues Passwort fest.')
+      } else if (isRegister) {
         if (username.trim().length < 2) throw new Error('Dein Name muss mindestens 2 Zeichen lang sein.')
         const { data, error } = await supabase.auth.signUp({
           email,
@@ -107,6 +113,15 @@ export default function AuthPage() {
             ))}
           </div>
 
+          {isReset && (
+            <div className="mb-4">
+              <h2 className="title text-xl">🔑 Passwort vergessen?</h2>
+              <p className="mt-1 text-sm text-stone-400">
+                Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.
+              </p>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             {isRegister && (
               <div>
@@ -140,6 +155,7 @@ export default function AuthPage() {
               />
             </div>
 
+            {!isReset && (
             <div>
               <label className="label" htmlFor="password">Passwort</label>
               <input
@@ -153,14 +169,23 @@ export default function AuthPage() {
                 minLength={6}
                 required
               />
+              {!isRegister && (
+                <button type="button" onClick={() => switchMode('reset')} className="mt-2 text-xs text-amber-400 hover:text-amber-200">
+                  Passwort vergessen?
+                </button>
+              )}
             </div>
+            )}
 
             {error && <p className="alert-error">{error}</p>}
             {info && <p className="alert-info">{info}</p>}
 
             <button type="submit" disabled={busy} className="btn-primary w-full">
-              {busy ? 'Einen Moment …' : isRegister ? 'Konto erstellen' : 'Anmelden'}
+              {busy ? 'Einen Moment …' : isReset ? 'Link per E-Mail senden' : isRegister ? 'Konto erstellen' : 'Anmelden'}
             </button>
+            {isReset && (
+              <button type="button" onClick={() => switchMode('login')} className="btn-ghost w-full text-sm">← Zurück zur Anmeldung</button>
+            )}
           </form>
           <p className="mt-5 text-center text-xs text-stone-500">🎲 Gewürfelt wird weiter am echten Tisch.</p>
         </div>

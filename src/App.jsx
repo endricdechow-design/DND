@@ -4,6 +4,7 @@ import { useAuth } from './lib/auth'
 import Layout from './components/Layout'
 import FullscreenMessage from './components/FullscreenMessage'
 import AuthPage from './pages/AuthPage'
+import NewPasswordPage from './pages/NewPasswordPage'
 import DashboardPage from './pages/DashboardPage'
 import LobbyPage from './pages/LobbyPage'
 import PageSkeleton from './components/Skeleton'
@@ -21,7 +22,7 @@ const HouseRulesPage = lazy(() => import('./pages/HouseRulesPage'))
 const TablePage = lazy(() => import('./pages/TablePage'))
 
 export default function App() {
-  const { session, profile, loading, signOut } = useAuth()
+  const { session, profile, loading, signOut, recovery } = useAuth()
   const location = useLocation()
 
   // Tisch-Bildschirm: ohne Anmeldung, ohne Kopfzeile
@@ -37,6 +38,7 @@ export default function App() {
 
   if (loading) return <FullscreenMessage text="Die Tore öffnen sich …" />
   if (!session) return <AuthPage />
+  if (recovery) return <NewPasswordPage />
 
   if (!profile) {
     return (

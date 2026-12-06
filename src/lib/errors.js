@@ -6,6 +6,9 @@ export function translateError(message = '') {
   if (m.includes('already registered')) return 'Diese E-Mail-Adresse ist bereits registriert.'
   if (m.includes('password should be at least')) return 'Das Passwort muss mindestens 6 Zeichen lang sein.'
   if (m.includes('unable to validate email')) return 'Bitte gib eine gültige E-Mail-Adresse ein.'
+  if (m.includes('should be different from the old')) return 'Das neue Passwort muss sich vom alten unterscheiden.'
+  if (m.includes('for security purposes')) return 'Aus Sicherheitsgründen bitte kurz warten (ca. 1 Minute) und dann erneut versuchen.'
+  if (m.includes('auth session missing')) return 'Der Link ist abgelaufen oder wurde schon benutzt. Fordere bitte einen neuen an.'
   if (m.includes('rate limit')) return 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.'
   if (m.includes('could not find the function') || m.includes('schema cache')) {
     return 'Die Datenbank ist noch nicht eingerichtet. Bitte die SQL-Dateien aus supabase/migrations in Supabase ausführen.'
