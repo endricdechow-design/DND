@@ -51,7 +51,9 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   Links in der App und Kartenwechsel fragen nach (Klick-Abfangen in `MapEditor`, da `BrowserRouter` keinen Blocker kann).
   📏 Messen: Knopf bei den Zoom-Knöpfen jeder Karte (`MapCanvas`, nichts wird gespeichert; Felder nach Spielregel, dazu Luftlinie). Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
   Anlegen/Löschen in `src/lib/maps.js` (Bild aus der Bibliothek wird kopiert), Komponenten in `src/components/map/`
-  (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebelrand bewusst **ohne** Weichzeichnung, sonst sieht man mehr als aufgedeckt; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
+  (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebelrand bewusst **ohne** Weichzeichnung, sonst sieht man mehr als aufgedeckt; Spieler/Tisch (`fogStyle` opaque): **endloser Nebel**
+  rund ums Bild (`EndlessFog`/`FogDrift`, Wolken-Kacheln exakt wie im Canvas ausgerichtet) und Start-Blick/⤢ auf den aufgedeckten Bereich
+  (`revealedBounds` in `fog.js`) – Kartengröße und Lage bleiben geheim; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
   `data.rooms` (werden beim Anlegen übernommen). Kanal `map-<gameId>` (Broadcast `changed`).
 - Raster (Migration 014): `battle_maps.grid` jsonb `{ type, size, ox, oy, meters, show }` (Anteile der Bildbreite), Logik in
   `src/lib/grid.js` (`normalizeGrid`, `gridFromCell`, `playerGrid`, `roomSizeLabel`, Ausblenden beim Herauszoomen `gridOpacity`).

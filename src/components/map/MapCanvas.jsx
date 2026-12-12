@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gridOpacity, normalizeGrid, roomSizeLabel } from '../../lib/grid'
 import TokenLayer from './TokenLayer'
-import { CLOUD_TILE, FOG_COLOR, cloudTexture, isRoomRevealed, renderFog, roundPoint, shapeCenter, simplifyStroke } from '../../lib/fog'
+import { CLOUD_TILE, FOG_COLOR, cloudTexture, isRoomRevealed, renderFog, revealedBounds, roundPoint, shapeCenter, simplifyStroke } from '../../lib/fog'
 
 const FOG_RES = 2400 // Auflösung des Nebels (Pixel Breite) – so fein wie die Karten (max. 2400 px), damit Kanten exakt sitzen
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -67,16 +67,31 @@ export default function MapCanvas({
   }, [])
 
   const fitScale = img && box ? Math.min(box.cw / img.nw, box.ch / img.nh) : 1
+  // Spieler/Tisch: Nebel geht endlos weiter, Blick richtet sich nach dem Aufgedeckten –
+  // so verrät nichts, wie groß die Karte ist oder wo im Bild man sich befindet
+  const hideBounds = fogStyle === 'opaque'
+  const focus = hideBounds && img ? revealedBounds(ops, img.nh / img.nw) : null
+  const focusKey = focus ? `${focus.x0},${focus.y0},${focus.x1},${focus.y1}` : ''
 
   const viewFor = useCallback(
     (target) => {
       if (!img || !box) return null
+      if (!target && focus) {
+        // Aufgedeckten Bereich mit etwas Rand einpassen
+        const bw = Math.max(0.05, focus.x1 - focus.x0) * img.nw
+        const bh = Math.max(0.05, focus.y1 - focus.y0) * img.nh
+        const s = clamp(Math.min(box.cw / bw, box.ch / bh) * 0.8, fitScale * 0.5, fitScale * 4)
+        const cx = ((focus.x0 + focus.x1) / 2) * img.nw
+        const cy = ((focus.y0 + focus.y1) / 2) * img.nh
+        return { s, tx: box.cw / 2 - cx * s, ty: box.ch / 2 - cy * s }
+      }
       const s = fitScale * (target?.zoom ?? 1)
       const cx = target?.cx ?? 0.5
       const cy = target?.cy ?? 0.5
       return { s, tx: box.cw / 2 - cx * img.nw * s, ty: box.ch / 2 - cy * img.nh * s }
     },
-    [img, box, fitScale]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [img, box, fitScale, focusKey]
   )
 
   // Anfangsblick / Blick vom Spielleiter übernehmen / bei Größenänderung anpassen
@@ -372,11 +387,12 @@ export default function MapCanvas({
           willChange: 'transform',
         }}
       >
+        {img && hideBounds && <EndlessFog img={img} fogW={fogW} fogH={fogH} margin={margin} />}
         <img
           src={imageUrl}
           alt=""
           draggable={false}
-          className="pointer-events-none block h-full w-full max-w-none"
+          className="pointer-events-none relative block h-full w-full max-w-none"
           onLoad={(e) => {
             setReady(false)
             setImg({ nw: e.currentTarget.naturalWidth, nh: e.currentTarget.naturalHeight })
@@ -406,29 +422,7 @@ export default function MapCanvas({
               />
             )
           })}
-        {img && fogStyle === 'opaque' && fogMask && (
-          <div
-            className="pointer-events-none absolute"
-            style={{
-              left: -margin * (img.nw / fogW),
-              top: -margin * (img.nw / fogW),
-              width: (fogW + margin * 2) * (img.nw / fogW),
-              height: (fogH + margin * 2) * (img.nw / fogW),
-            }}
-          >
-          <div
-            className="fog-drift absolute inset-0"
-            style={{
-              backgroundImage: `url(${cloudTexture().url})`,
-              backgroundSize: `${img.nw * 0.35}px`,
-              maskImage: `url(${fogMask})`,
-              WebkitMaskImage: `url(${fogMask})`,
-              maskSize: '100% 100%',
-              WebkitMaskSize: '100% 100%',
-            }}
-          />
-          </div>
-        )}
+        {img && fogStyle === 'opaque' && fogMask && <FogDrift img={img} fogW={fogW} fogH={fogH} margin={margin} mask={fogMask} />}
         {img && (
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${img.nw} ${img.nh}`}>
             {showRooms && rooms.map((room) => <RoomOutline key={room.id} room={room} img={img} revealed={isRoomRevealed(ops, room.id)} size={grid ? roomSizeLabel(room, grid, img.nw, img.nh) : null} />)}
@@ -458,7 +452,7 @@ export default function MapCanvas({
         <div className="absolute bottom-2 right-2 flex flex-col gap-1" onPointerDown={(e) => e.stopPropagation()}>
           <MapButton label="Hineinzoomen" onClick={() => zoomAt(1.4, ...center())}>＋</MapButton>
           <MapButton label="Herauszoomen" onClick={() => zoomAt(1 / 1.4, ...center())}>－</MapButton>
-          <MapButton label="Ganze Karte" onClick={() => { setAnimate(true); setView(viewFor(null)) }}>⤢</MapButton>
+          <MapButton label={hideBounds ? 'Zum aufgedeckten Bereich' : 'Ganze Karte'} onClick={() => { setAnimate(true); setView(viewFor(null)) }}>⤢</MapButton>
           <MapButton
             label={measuring ? 'Messen beenden' : 'Entfernung messen'}
             active={measuring}
@@ -527,6 +521,73 @@ function GridLayer({ grid, img, scale, always }) {
       </defs>
       <rect width={img.nw} height={img.nh} fill={`url(#${id})`} />
     </svg>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Endloser Nebel (Spieler/Tisch): rund um die Karte geht der Nebel nahtlos weiter,
+// damit man den Kartenrand – und damit die Größe der Karte – nicht erkennt.
+// Liegt UNTER dem Bild; die Wolken-Kacheln sind genau so ausgerichtet wie im Nebel-Canvas.
+// ---------------------------------------------------------------------
+const endlessExtent = (img) => 3 * Math.max(img.nw, img.nh)
+
+function fogGeometry(img, fogW, fogH, margin) {
+  const k = img.nw / fogW // Canvas-Pixel → Bild-Pixel
+  const E = endlessExtent(img)
+  const canvasW = fogW + margin * 2
+  const tile = CLOUD_TILE * Math.max(0.5, canvasW / 2400) * k // wie in renderFog
+  return { k, E, W: img.nw + 2 * E, H: img.nh + 2 * E, ox: E - margin * k, oy: E - margin * k, cw: canvasW * k, ch: (fogH + margin * 2) * k, tile }
+}
+
+function EndlessFog({ img, fogW, fogH, margin }) {
+  const g = fogGeometry(img, fogW, fogH, margin)
+  return (
+    <div
+      className="pointer-events-none absolute"
+      style={{
+        left: -g.E,
+        top: -g.E,
+        width: g.W,
+        height: g.H,
+        backgroundColor: FOG_COLOR,
+        backgroundImage: `url(${cloudTexture().url})`,
+        backgroundSize: `${g.tile}px ${g.tile}px`,
+        backgroundPosition: `${g.ox}px ${g.oy}px`,
+      }}
+    />
+  )
+}
+
+// Ziehende Schwaden: im Kartenbereich nur über dem Nebel (Maske), außen überall
+function FogDrift({ img, fogW, fogH, margin, mask }) {
+  const g = fogGeometry(img, fogW, fogH, margin)
+  const inset = 2 // kleine Überlappung, damit keine Naht entsteht
+  const hole =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${g.W}' height='${g.H}' viewBox='0 0 ${g.W} ${g.H}'>` +
+    `<path fill-rule='evenodd' fill='black' d='M0 0H${g.W}V${g.H}H0Z M${g.ox + inset} ${g.oy + inset}h${g.cw - 2 * inset}v${g.ch - 2 * inset}h${-(g.cw - 2 * inset)}Z'/></svg>`
+  const masks = `url(${mask}), url("data:image/svg+xml,${encodeURIComponent(hole)}")`
+  const sizes = `${g.cw}px ${g.ch}px, 100% 100%`
+  const positions = `${g.ox}px ${g.oy}px, 0 0`
+  return (
+    <div className="pointer-events-none absolute" style={{ left: -g.E, top: -g.E, width: g.W, height: g.H }}>
+      <div
+        className="fog-drift absolute inset-0"
+        style={{
+          backgroundImage: `url(${cloudTexture().url})`,
+          backgroundSize: `${img.nw * 0.35}px`,
+          maskImage: masks,
+          WebkitMaskImage: masks,
+          maskSize: sizes,
+          WebkitMaskSize: sizes,
+          maskPosition: positions,
+          WebkitMaskPosition: positions,
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+          maskComposite: 'add',
+          WebkitMaskComposite: 'source-over',
+        }}
+      />
+    </div>
   )
 }
 

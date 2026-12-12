@@ -195,3 +195,28 @@ export function shapeCenter(shape) {
 /** Nur die reine Form eines Raums (ohne Name/ID) */
 export const roomShape = (room) =>
   room.t === 'rect' ? { t: 'rect', x: room.x, y: room.y, w: room.w, h: room.h } : { t: 'poly', pts: room.pts }
+
+/**
+ * Umriss (x0, y0, x1, y1 als Bildanteile) von allem, was aufgedeckt wurde – oder null.
+ * Spieler und Tisch-Bildschirm schauen anfangs genau dorthin, damit man nicht sieht,
+ * wo im Bild das liegt und wie groß die Karte insgesamt ist. aspect = Bildhöhe / Bildbreite.
+ */
+export function revealedBounds(ops, aspect = 1) {
+  let b = null
+  const add = (x0, y0, x1, y1) => {
+    b = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]
+  }
+  for (const op of ops ?? []) {
+    if (op.mode === 'hide') continue
+    if (op.t === 'all') add(0, 0, 1, 1)
+    else if (op.t === 'rect') add(op.x, op.y, op.x + op.w, op.y + op.h)
+    else if (op.pts?.length) {
+      const rx = op.t === 'brush' ? op.r ?? 0 : 0
+      const ry = rx / aspect
+      for (const [x, y] of op.pts) add(x - rx, y - ry, x + rx, y + ry)
+    }
+  }
+  if (!b) return null
+  const c = (v) => Math.min(1, Math.max(0, v))
+  return { x0: c(b[0]), y0: c(b[1]), x1: c(b[2]), y1: c(b[3]) }
+}
