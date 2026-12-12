@@ -331,10 +331,10 @@ function Library({ gameId }) {
         <Modal onClose={() => setViewing(null)}>
           <LibraryViewer
             item={viewing}
-            quantity={myQty[viewing.id] ?? 1}
+            quantity={myQty[viewing.id] ?? (viewing.visibility === 'all' ? 0 : 1)}
             used={assignments.find((a) => a.item_id === viewing.id && a.user_id === profile.id)?.used ?? 0}
             canUse={!isGM && assignments.some((a) => a.item_id === viewing.id)}
-            groupOnly={!isGM && !assignments.some((a) => a.item_id === viewing.id)}
+            groupTake={!isGM && viewing.visibility === 'all' && viewing.type === 'item'}
             onUsed={async (text) => {
               setViewing(null)
               setNotice(text ?? '')
@@ -410,7 +410,8 @@ function GameMasterView({ items, folders, players, assignedTo, filter, setFilter
 // ---------------------------------------------------------------------
 function PlayerView({ items, myQty, onOpen }) {
   const mine = items.filter((i) => myQty[i.id])
-  const group = items.filter((i) => !myQty[i.id])
+  // Gruppeninventar: alles „für alle freigeschaltet“ (Gegenstände auch, wenn ich schon welche habe)
+  const group = items.filter((i) => i.visibility === 'all' && (!myQty[i.id] || i.type === 'item'))
 
   if (!items.length) {
     return (
@@ -437,9 +438,9 @@ function PlayerView({ items, myQty, onOpen }) {
       })}
 
       {group.length > 0 && (
-        <Collapsible title="👥 Für die ganze Gruppe" count={group.length} hint="Das hat euer Spielleiter für alle freigeschaltet.">
+        <Collapsible title="👥 Für die ganze Gruppe" count={group.length} hint="Gegenstände hier darf sich jeder nehmen: antippen → „Ins Inventar nehmen“.">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {group.map((item) => <LibraryCard key={item.id} item={item} onOpen={() => onOpen(item)} />)}
+            {group.map((item) => <LibraryCard key={item.id} item={item} quantity={item.type === 'item' ? item.group_quantity ?? 1 : 1} onOpen={() => onOpen(item)} />)}
           </div>
         </Collapsible>
       )}

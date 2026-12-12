@@ -21,7 +21,7 @@ const BUTTON_LABEL = {
   camp_open: '🏕️ Zum Rastplatz →',
 }
 
-const ICONS = { item_used: '🧪', item_found: '🔍', item_rejected: '❌', xp_awarded: '✨', house_rule: '🏠', item_offer: '🤝', item_offer_answer: '🤝', camp_open: '🏕️' }
+const ICONS = { item_used: '🧪', item_found: '🔍', item_rejected: '❌', xp_awarded: '✨', house_rule: '🏠', item_offer: '🤝', item_taken: '🎒', item_offer_answer: '🤝', camp_open: '🏕️' }
 
 export default function GameLogNotifier() {
   const { profile } = useAuth()
@@ -43,7 +43,7 @@ export default function GameLogNotifier() {
       if (row.user_id === profile.id && row.target_user_id !== profile.id) return
       if (row.target_user_id && row.target_user_id !== profile.id) return
       // Spielleiter hat Fund-Meldungen ausgeschaltet (Funde stehen trotzdem in der Bibliothek)
-      if (row.kind === 'item_found' && !foundAlertsOn()) return
+      if ((row.kind === 'item_found' || row.kind === 'item_taken') && !foundAlertsOn()) return
       push(row.id, row)
     }
 

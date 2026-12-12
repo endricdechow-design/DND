@@ -7,6 +7,7 @@ import CatalogNameInput from './CatalogNameInput'
 import { parseKg } from '../../lib/inventory'
 import { ask } from '../../lib/confirm'
 import { USAGE_OPTIONS, itemUsage } from '../../lib/itemUsage'
+import NumberField from '../NumberField'
 import PriceInput from './PriceInput'
 
 /**
@@ -29,6 +30,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
   const [weight, setWeight] = useState(item?.data?.weight != null ? String(item.data.weight).replace('.', ',') : '')
   const [price, setPrice] = useState(item?.data?.price ?? null) // in Kupfer
   const [visibility, setVisibility] = useState(item?.visibility ?? 'hidden')
+  const [groupQty, setGroupQty] = useState(item?.group_quantity ?? 1) // Stück im Gruppeninventar
   const [assigned, setAssigned] = useState(assignedUserIds)
   const [imageUrl, setImageUrl] = useState(item?.image_url ?? null)
   const [imageFile, setImageFile] = useState(null)
@@ -85,6 +87,8 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
         description: description.trim(),
         image_url: newImageUrl,
         visibility,
+        // nur mitschicken, wenn geändert (klappt so auch, bevor SQL-Datei 018 ausgeführt ist)
+        ...(type === 'item' && visibility === 'all' && groupQty !== (item?.group_quantity ?? 1) ? { group_quantity: groupQty } : {}),
         data: {
           ...(item?.data ?? {}),
           ...(type === 'item' ? { rarity: rarityKey } : {}),
@@ -279,6 +283,13 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
             👥 Für alle freigeschaltet
           </button>
         </div>
+        {type === 'item' && visibility === 'all' && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-emerald-900 bg-emerald-950/20 px-3 py-2">
+            <label htmlFor="groupQty" className="text-sm text-stone-300">👥 Anzahl im Gruppeninventar</label>
+            <NumberField id="groupQty" className="input w-24 py-1.5 text-center" value={groupQty} onChange={setGroupQty} min={1} max={999} />
+            <p className="basis-full text-xs text-stone-500">Jeder Spieler kann sich davon selbst etwas nehmen. Ist alles weg, wird der Eintrag wieder versteckt.</p>
+          </div>
+        )}
         <div>
           <p className="mb-2 text-sm text-stone-400">{typeInfo.assignLabel}:</p>
           {players.length ? (

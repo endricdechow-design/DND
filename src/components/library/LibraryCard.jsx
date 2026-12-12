@@ -37,7 +37,7 @@ export default function LibraryCard({ item, assignedNames, quantity = 1, onOpen,
           {isGMView && (
             <p className="mt-auto pt-1 text-xs">
               {item.visibility === 'all' ? (
-                <span className="text-emerald-300">👥 Für alle freigeschaltet</span>
+                <span className="text-emerald-300">👥 Für alle freigeschaltet{item.type === 'item' ? ` · ${item.group_quantity ?? 1} im Gruppeninventar` : ''}</span>
               ) : assignedNames?.length ? (
                 <span className="text-violet-300">👤 {assignedNames.join(', ')}</span>
               ) : (

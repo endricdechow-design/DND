@@ -113,6 +113,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   (`library/CampPanel.jsx`, Hook `src/lib/useCamp.js`, in Lobby + Inventar). Weitergeben: Tabelle `item_offers`, RPCs `offer_item`,
   `answer_item_offer`, `cancel_item_offer` (`library/OffersPanel.jsx`). Selbst bewegte Gegenstände werden mit `created_at` 2000-01-01
   eingetragen → keine Geschenk-Einblendung. Laden mit `selectAssignments` (klappt auch ohne Spalte `used`).
+- Gruppeninventar (Migration 018): Gegenstände „für alle freigeschaltet“ = Gruppeninventar, `library_items.group_quantity`
+  (leer = 1). RPC `take_group_item` (Spieler nimmt ohne SL; leer → Eintrag wird wieder versteckt). Anzeige `GroupTake` in `LibraryViewer`.
 - Preise: `library_items.data.price` (und Werkstatt `data.price`) **in Kupfer** (1 GM = 100, 1 SM = 10); `src/lib/money.js`
   (`formatPrice`, `toCopper`), Eingabe `library/PriceInput.jsx`, SRD-Preise im Katalog (`PRICES`, magische Gegenstände ohne Preis).
 - Inventar (Migration 006): `library_assignments.quantity`, Gewicht in `library_items.data.weight` (kg pro Stück),
