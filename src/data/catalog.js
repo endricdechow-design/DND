@@ -109,7 +109,12 @@ const GEAR = [
   ['Kletterhaken (10)', 'Eiserne Haken für Felswände.'],
   ['Pfeile (20)', 'Munition für Bögen.'],
   ['Armbrustbolzen (20)', 'Munition für Armbrüste.'],
-  ['Goldmünzen', 'Eine Handvoll Goldmünzen (GM).'],
+  // Münzen: Anzahl im Inventar = Zahl der Münzen. 1 PM = 10 GM, 1 GM = 2 EM = 10 SM = 100 KM; 50 Münzen ≈ 0,5 kg
+  ['Kupfermünzen', 'Kupfermünzen (KM). 10 KM = 1 Silbermünze.'],
+  ['Silbermünzen', 'Silbermünzen (SM). 10 SM = 1 Goldmünze.'],
+  ['Elektrummünzen', 'Elektrummünzen (EM). 2 EM = 1 Goldmünze.'],
+  ['Goldmünzen', 'Goldmünzen (GM). 1 GM = 10 SM = 100 KM.'],
+  ['Platinmünzen', 'Platinmünzen (PM). 1 PM = 10 Goldmünzen.'],
 ].map(([name, description]) => ({ name, type: 'item', category: '🎒 Ausrüstung', rarity: 'common', stat: '', description }))
 
 // ---------------------------------------------------------------------
@@ -200,7 +205,9 @@ const WEIGHTS = {
   'Enterhaken': 2, 'Heilerausrüstung': 1.5, 'Weihwasser (Phiole)': 0.5, 'Säure (Phiole)': 0.5,
   'Alchemistenfeuer': 0.5, 'Gegengift (Phiole)': 0, 'Krähenfüße (Beutel)': 1, 'Kugellager (Beutel)': 1,
   'Jagdfalle': 12.5, 'Diebeswerkzeug': 0.5, 'Spiegel (Stahl)': 0.25, 'Fernrohr': 0.5, 'Kletterhaken (10)': 1.25,
-  'Pfeile (20)': 0.5, 'Armbrustbolzen (20)': 0.75, 'Goldmünzen': 0,
+  'Pfeile (20)': 0.5, 'Armbrustbolzen (20)': 0.75,
+  // Münzen: 50 Stück ≈ 0,5 kg
+  'Kupfermünzen': 0.01, 'Silbermünzen': 0.01, 'Elektrummünzen': 0.01, 'Goldmünzen': 0.01, 'Platinmünzen': 0.01,
   // Tränke und Magisches
   'Heiltrank': 0.25, 'Großer Heiltrank': 0.25, 'Überlegener Heiltrank': 0.25, 'Höchster Heiltrank': 0.25,
   'Trank der Hügelriesenstärke': 0.25, 'Trank des Wasseratmens': 0.25, 'Trank des Widerstands': 0.25,
@@ -219,6 +226,8 @@ const WEIGHTS = {
 const GM = 100
 const SM = 10
 const PRICES = {
+  // Wert einer Münze in Kupfer
+  'Kupfermünzen': 1, 'Silbermünzen': SM, 'Elektrummünzen': 50, 'Goldmünzen': GM, 'Platinmünzen': 10 * GM,
   // Waffen
   'Knüppel': 1 * SM, 'Dolch': 2 * GM, 'Zweihandknüppel': 2 * SM, 'Handaxt': 5 * GM, 'Wurfspeer': 5 * SM,
   'Leichter Hammer': 2 * GM, 'Streitkolben': 5 * GM, 'Kampfstab': 2 * SM, 'Sichel': 1 * GM, 'Speer': 1 * GM,

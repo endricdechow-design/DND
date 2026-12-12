@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useTimedQueue } from '../lib/useTimedQueue'
 import { logLink } from '../lib/notifyTargets'
+import { foundAlertsOn } from '../lib/notifyPrefs'
 
 /**
  * Kurze Meldungen aus dem Protokoll: für Spielleiter, wenn Spieler etwas tun
@@ -38,6 +39,8 @@ export default function GameLogNotifier() {
       // Eigene Aktionen nicht melden – außer die Meldung richtet sich ausdrücklich an mich
       if (row.user_id === profile.id && row.target_user_id !== profile.id) return
       if (row.target_user_id && row.target_user_id !== profile.id) return
+      // Spielleiter hat Fund-Meldungen ausgeschaltet (Funde stehen trotzdem in der Bibliothek)
+      if (row.kind === 'item_found' && !foundAlertsOn()) return
       push(row.id, row)
     }
 

@@ -119,6 +119,35 @@ function Library({ gameId }) {
 
   const notifyChanged = () => channelRef.current?.send({ type: 'broadcast', event: 'changed', payload: {} })
 
+  // Spielleiter: alle offenen Funde auf einmal annehmen (so, wie die Spieler sie eingetragen haben)
+  const [approvingAll, setApprovingAll] = useState(false)
+  async function approveAll() {
+    const list = [...requests]
+    if (
+      !(await ask(
+        `Alle ${list.length} offenen Funde so annehmen, wie die Spieler sie eingetragen haben? Sie landen sofort im Inventar der Spieler (in der Bibliothek im Ordner „Fundstücke“, versteckt).`,
+        { title: 'Alle Funde annehmen?', confirmLabel: `✅ Alle ${list.length} annehmen` }
+      ))
+    )
+      return
+    setApprovingAll(true)
+    setError('')
+    let ok = 0
+    const failed = []
+    for (const r of list) {
+      const { error } = await supabase.rpc('decide_item_request', {
+        p_request_id: r.id, p_approve: true, p_name: null, p_description: null, p_data: null, p_quantity: null,
+      })
+      if (error) failed.push(`„${r.name}“: ${translateError(error.message)}`)
+      else ok++
+    }
+    setApprovingAll(false)
+    setNotice(`✅ ${ok} ${ok === 1 ? 'Fund' : 'Funde'} angenommen und ins Inventar gelegt.`)
+    if (failed.length) setError(`Nicht geklappt: ${failed.join(' · ')}`)
+    await load()
+    notifyChanged()
+  }
+
   async function afterChange() {
     setEditing(null)
     await load()
@@ -184,7 +213,14 @@ function Library({ gameId }) {
       {/* Spielleiter: offene Fundstücke */}
       {isGM && requests.length > 0 && (
         <section className="card border-amber-600/70">
-          <h2 className="title mb-3 text-xl">🔍 Offene Funde ({requests.length})</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="title text-xl">🔍 Offene Funde ({requests.length})</h2>
+            {requests.length > 1 && (
+              <button type="button" className="btn-secondary px-4 py-2 text-sm" disabled={approvingAll} onClick={approveAll}>
+                {approvingAll ? 'Nehme an …' : `✅ Alle ${requests.length} annehmen`}
+              </button>
+            )}
+          </div>
           <ul className="space-y-2">
             {requests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-800 bg-stone-950/40 p-3">

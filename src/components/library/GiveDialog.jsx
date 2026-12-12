@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { translateError } from '../../lib/errors'
 import { libraryType } from '../../data/library'
+import NumberField from '../NumberField'
 
 const VERB = { item: 'ins Inventar legen', effect: 'als Effekt anwenden', map: 'zeigen', handout: 'zeigen' }
 
@@ -77,8 +78,7 @@ export default function GiveDialog({ gameId, item: fixedItem, player: fixedPlaye
         {choice.item.type === 'item' && (
           <div className="flex items-center justify-center gap-3">
             <label htmlFor="giveQty" className="text-sm text-stone-400">Anzahl</label>
-            <input id="giveQty" type="number" min={1} max={999} inputMode="numeric" className="input w-24 py-2 text-center"
-              value={quantity} onChange={(e) => setQuantity(Math.min(999, Math.max(1, Number(e.target.value) || 1)))} />
+            <NumberField id="giveQty" className="input w-24 py-2 text-center" value={quantity} onChange={setQuantity} min={1} max={999} />
           </div>
         )}
         {owned(choice.item.id, choice.player.user_id) > 0 && (

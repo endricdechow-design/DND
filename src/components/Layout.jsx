@@ -11,6 +11,8 @@ import Modal from './Modal'
 import NameDialog from './NameDialog'
 import { translateError } from '../lib/errors'
 import { ConfirmHost } from '../lib/confirm'
+import { setFoundAlerts, useFoundAlerts } from '../lib/notifyPrefs'
+import { supabase } from '../lib/supabase'
 import CompendiumBrowser from './compendium/CompendiumBrowser'
 import { CompendiumProvider, useCompendium } from '../lib/compendium'
 
@@ -94,7 +96,20 @@ function UserMenu() {
   const [isOpen, setIsOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [renameError, setRenameError] = useState('')
+  const foundAlerts = useFoundAlerts()
+  const [isAnyGM, setIsAnyGM] = useState(false)
   const ref = useRef(null)
+
+  // Spielleiter-Einstellungen nur zeigen, wenn man irgendwo Spielleiter ist
+  useEffect(() => {
+    if (!isOpen) return
+    supabase
+      .from('game_members')
+      .select('game_id', { count: 'exact', head: true })
+      .eq('user_id', profile.id)
+      .eq('role', 'gm')
+      .then(({ count }) => setIsAnyGM((count ?? 0) > 0))
+  }, [isOpen, profile.id])
 
   // Schließen bei Klick daneben oder mit Esc
   useEffect(() => {
@@ -138,6 +153,25 @@ function UserMenu() {
               ✏️ Namen ändern
             </button>
           </div>
+          {isAnyGM && (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={foundAlerts}
+              onClick={() => setFoundAlerts(!foundAlerts)}
+              className="flex w-full items-center gap-3 border-b border-stone-800 px-4 py-3 text-left text-sm hover:bg-stone-800"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-stone-300">🔍 Fund-Meldungen</span>
+                <span className="block text-xs text-stone-500">
+                  {foundAlerts ? 'Einblendung, wenn Spieler etwas finden' : 'Aus – Funde nur in der Bibliothek'}
+                </span>
+              </span>
+              <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${foundAlerts ? 'bg-amber-600' : 'bg-stone-700'}`} aria-hidden>
+                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-stone-100 shadow transition-all ${foundAlerts ? 'left-[1.375rem]' : 'left-0.5'}`} />
+              </span>
+            </button>
+          )}
           <Link to="/" role="menuitem" onClick={() => setIsOpen(false)} className="block px-4 py-2.5 text-sm text-stone-300 hover:bg-stone-800 hover:text-amber-200">
             🏰 Meine Runden
           </Link>

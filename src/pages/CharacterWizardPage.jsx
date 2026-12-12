@@ -15,6 +15,7 @@ import Avatar from '../components/Avatar'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
 import HpBreakdown from '../components/character/HpBreakdown'
+import NumberField from '../components/NumberField'
 
 const STEPS = ['Volk', 'Klasse', 'Attribute', 'Fertigkeiten', 'Details']
 const ALL_SKILL_KEYS = SKILLS.map((s) => s.key)
@@ -158,7 +159,8 @@ function Wizard({ gameId, characterId }) {
   const stepValid = [
     Boolean(race) &&
       (!race.chooseAbilities || draft.raceChoices.abilities.length === race.chooseAbilities.count) &&
-      (!race.chooseAncestry || Boolean(draft.raceChoices.ancestry)),
+      (!race.chooseAncestry || Boolean(draft.raceChoices.ancestry)) &&
+      (!race.flexibleBonus || (Boolean(draft.raceChoices.plus2) && Boolean(draft.raceChoices.plus1) && draft.raceChoices.plus2 !== draft.raceChoices.plus1)),
     Boolean(cls),
     abilitiesValid(draft.abilityMethod, draft.baseAbilities),
     Boolean(cls) &&
@@ -268,9 +270,9 @@ function Wizard({ gameId, characterId }) {
                   setDraft((d) => cleanSkills({ ...d, race: key, raceChoices: { abilities: [], skills: [], ancestry: '' } }))
                 }
                 renderDetails={(r) =>
-                  `${Object.entries(r.bonuses).map(([k, v]) => `${abilityShort(k)} +${v}`).join(', ')}${
+                  `${r.flexibleBonus ? '+2 und +1 frei wählbar' : Object.entries(r.bonuses).map(([k, v]) => `${abilityShort(k)} +${v}`).join(', ')}${
                     r.chooseAbilities ? ` + ${r.chooseAbilities.count}× frei +1` : ''
-                  } · ${formatMeters(r.speed)}`
+                  } · ${formatMeters(r.speed)}${r.key === 'fairy' ? ' · fliegt' : ''}`
                 }
               />
             </StepSection>
@@ -284,6 +286,38 @@ function Wizard({ gameId, characterId }) {
                   onChange={(abilities) => update({ raceChoices: { ...draft.raceChoices, abilities } })}
                   labelFor={(k) => byKey(ABILITIES, k).name}
                 />
+              </StepSection>
+            )}
+
+            {race?.flexibleBonus && (
+              <StepSection title={`${race.name}: Attributsboni`} hint="Wähle ein Attribut für +2 und ein anderes für +1.">
+                {[
+                  ['plus2', '+2 auf'],
+                  ['plus1', '+1 auf'],
+                ].map(([field, label]) => (
+                  <div key={field} className="space-y-1">
+                    <p className="text-sm font-semibold text-stone-300">{label}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {ABILITIES.map((a) => {
+                        const other = field === 'plus2' ? draft.raceChoices.plus1 : draft.raceChoices.plus2
+                        const active = draft.raceChoices[field] === a.key
+                        return (
+                          <button
+                            key={a.key}
+                            type="button"
+                            disabled={other === a.key}
+                            onClick={() => update({ raceChoices: { ...draft.raceChoices, [field]: a.key } })}
+                            className={`rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-30 ${
+                              active ? 'border-amber-500 bg-amber-500/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-500'
+                            }`}
+                          >
+                            {a.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
               </StepSection>
             )}
 
@@ -463,8 +497,7 @@ function Wizard({ gameId, characterId }) {
                       </>
                     ) : (
                       <>
-                        <input id="level" type="number" min={1} max={20} className="input" value={draft.level}
-                          onChange={(e) => update({ level: Math.min(20, Math.max(1, Number(e.target.value) || 1)) })} />
+                        <NumberField id="level" value={draft.level} onChange={(level) => update({ level })} min={1} max={20} />
                         {isEdit && isGM && (
                           <p className="mt-1 text-xs text-amber-300/80">
                             📜 Als Spielleiter kannst du die Stufe direkt setzen. Beim Senken werden spätere Aufstiege

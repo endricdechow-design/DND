@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { translateError } from '../../lib/errors'
 import { formatKg, parseKg } from '../../lib/inventory'
 import CatalogNameInput from './CatalogNameInput'
+import NumberField from '../NumberField'
 
 /**
  * Spieler meldet ein Fundstück. Der Spielleiter muss es bestätigen.
@@ -87,8 +88,7 @@ export default function FoundItemDialog({ gameId, load, capacity, onSent, onClos
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label" htmlFor="foundQty">Anzahl</label>
-              <input id="foundQty" type="number" min={1} max={999} inputMode="numeric" className="input" value={quantity}
-                onChange={(e) => setQuantity(Math.min(999, Math.max(1, Number(e.target.value) || 1)))} />
+              <NumberField id="foundQty" value={quantity} onChange={setQuantity} min={1} max={999} />
             </div>
             <div>
               <label className="label" htmlFor="foundWeight">Gewicht pro Stück (kg)</label>

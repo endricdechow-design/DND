@@ -168,6 +168,23 @@ export const RACES = [
       ['Teuflisches Erbe', 'Du kennst den Zaubertrick Thaumaturgie; ab Stufe 3 und 5 kommen Zauber dazu.'],
     ],
   },
+  {
+    // Nicht im SRD 5.1 – Werte als eigene Kurzfassung (Wunsch der Runde)
+    key: 'fairy',
+    name: 'Fee (Waldfee)',
+    icon: '🧚',
+    blurb: 'Kleines Feenwesen mit Flügeln und angeborener Magie.',
+    bonuses: {},
+    flexibleBonus: true, // +2 und +1 auf frei wählbare Attribute
+    speed: 9,
+    traits: [
+      ['Feenwesen', 'Du zählst als Feenwesen (Fey), nicht als Humanoide.'],
+      ['Fliegen', 'Du kannst so schnell fliegen, wie du gehst (9 m) – aber nicht in mittlerer oder schwerer Rüstung.'],
+      ['Feenmagie', 'Du kennst den Zaubertrick Druidenkunst. Ab Stufe 3 kannst du 1× pro langer Rast Feenfeuer wirken, ab Stufe 5 auch Vergrößern/Verkleinern – ohne Zauberplatz. Zauberattribut: INT, WEI oder CHA (deine Wahl).'],
+      ['Größe', 'Du bist klein (oder mittelgroß, wenn du möchtest).'],
+      ['Hinweis', 'Nicht aus dem freien Regelwerk – frag deinen Spielleiter, ob es bei euch so passt.'],
+    ],
+  },
 ]
 
 export const DRAGON_ANCESTRIES = [

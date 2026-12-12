@@ -72,6 +72,9 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   Offline-Seite `public/offline.html` – keine alten Versionen), Registrierung in `src/main.jsx` (nur im Build).
   `src/lib/install.js` + `src/components/InstallApp.jsx` = „📱 Als App installieren“ im Profil-Menü (iPhone: Anleitung).
 - Charakterbogen (`CharacterSheetPage.jsx`): Kopf + Reiter Kampf/Werte/Zauber/Inventar/Merkmale/Notizen (`?tab=…` in der Adresse).
+- Zahlenfelder (Anzahl, Stufe …) mit `src/components/NumberField.jsx` (frei tippen/löschen, korrigiert erst beim Verlassen).
+- Spielleiter-Schalter „🔍 Fund-Meldungen“ im Profil-Menü (`src/lib/notifyPrefs.js`, nur dieses Gerät); Bibliothek: „✅ Alle annehmen“ für offene Funde.
+- Volk „Fee (Waldfee)“ ist **nicht** aus dem SRD (Wunsch der Runde, eigene Kurzfassung); `flexibleBonus` = +2/+1 frei (`raceChoices.plus2/plus1`).
 - `src/data/levels.js` – Klassenfähigkeiten Stufe 2–20 und Stufen mit Attributserhöhung
 - `src/lib/avatars.js` – Bild verkleinern + in Storage-Bucket `avatars` hochladen (Pfad beginnt mit der User-ID)
 - `wrangler.jsonc` – Veröffentlichung über **Cloudflare** (Workers Builds: `npm run build` → `npx wrangler deploy`, Ordner `dist`).

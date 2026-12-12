@@ -28,6 +28,8 @@ export function finalAbilities(baseAbilities, raceKey, raceChoices = {}, levelUp
     let score = Number(baseAbilities?.[key]) || 0
     score += race?.bonuses?.[key] ?? 0
     if (race?.chooseAbilities && raceChoices?.abilities?.includes(key)) score += race.chooseAbilities.amount
+    // Frei wählbare Boni (+2 und +1, z. B. Fee)
+    if (race?.flexibleBonus) score += (raceChoices?.plus2 === key ? 2 : 0) + (raceChoices?.plus1 === key ? 1 : 0)
     // Attributserhöhungen aus Stufenaufstiegen (Maximum 20)
     const asi = levelUps.reduce((sum, lu) => sum + (lu.asi?.[key] ?? 0), 0)
     if (asi) score = Math.min(20, score + asi)

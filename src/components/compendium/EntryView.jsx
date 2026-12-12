@@ -157,7 +157,7 @@ export default function EntryView({ entry, onOpen, isFavorite, onToggleFavorite 
       {entry.kind === 'race' && (
         <>
           <p className="text-sm text-stone-400">
-            Attributsboni: {Object.entries(entry.race.bonuses).map(([k, v]) => `${abilityShort(k)} +${v}`).join(', ')}
+            Attributsboni: {entry.race.flexibleBonus ? '+2 und +1 frei wählbar' : Object.entries(entry.race.bonuses).map(([k, v]) => `${abilityShort(k)} +${v}`).join(', ')}
             {entry.race.chooseAbilities ? ` + ${entry.race.chooseAbilities.count}× frei +1` : ''} · Bewegung {formatMeters(entry.race.speed)}
             {entry.race.skills ? ` · geübt in ${entry.race.skills.map(skillName).join(', ')}` : ''}
           </p>

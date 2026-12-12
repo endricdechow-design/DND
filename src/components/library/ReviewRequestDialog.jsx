@@ -6,6 +6,7 @@ import { parseKg } from '../../lib/inventory'
 import CatalogNameInput from './CatalogNameInput'
 import { ask } from '../../lib/confirm'
 import PriceInput from './PriceInput'
+import NumberField from '../NumberField'
 
 /**
  * Spielleiter prüft ein Fundstück: ggf. anpassen, dann annehmen oder ablehnen.
@@ -74,8 +75,7 @@ export default function ReviewRequestDialog({ request, playerLabel, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="revQty">Anzahl</label>
-          <input id="revQty" type="number" min={1} max={999} inputMode="numeric" className="input" value={quantity}
-            onChange={(e) => setQuantity(Math.min(999, Math.max(1, Number(e.target.value) || 1)))} />
+          <NumberField id="revQty" value={quantity} onChange={setQuantity} min={1} max={999} />
         </div>
         <div>
           <label className="label" htmlFor="revWeight">Gewicht pro Stück (kg)</label>
