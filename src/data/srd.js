@@ -85,6 +85,26 @@ export const RACES = [
     ],
   },
   {
+    // Nicht aus dem SRD (Wunsch der Runde) – Werte in eigenen, kurzen Worten
+    key: 'wood_elf',
+    name: 'Elf (Waldelf)',
+    icon: '🧝',
+    blurb: 'Flink, wachsam und eins mit der Wildnis.',
+    bonuses: { dex: 2, wis: 1 },
+    speed: 10.5,
+    skills: ['perception'],
+    traits: [
+      ['Dunkelsicht', 'Du siehst im Dunkeln bis 18 m weit.'],
+      ['Scharfe Sinne', 'Geübt in Wahrnehmung (schon eingerechnet).'],
+      ['Feenblut', 'Vorteil gegen Bezauberung; Magie kann dich nicht einschläfern.'],
+      ['Trance', 'Statt 8 Stunden Schlaf reichen dir 4 Stunden Meditation.'],
+      ['Elfische Waffenkunde', 'Geübt mit Langschwert, Kurzschwert, Kurzbogen und Langbogen.'],
+      ['Leichtfüßig', 'Deine Bewegungsrate beträgt 10,5 m (schon eingerechnet).'],
+      ['Maske der Wildnis', 'Du kannst versuchen, dich zu verstecken, wenn dich nur Laub, Regen, Schnee, Nebel o. Ä. leicht verdeckt.'],
+      ['Hinweis', 'Nicht aus dem freien Regelwerk – eigene Kurzfassung für eure Runde.'],
+    ],
+  },
+  {
     key: 'halfling',
     name: 'Halbling (Leichtfuß)',
     icon: '🧒',
@@ -171,6 +191,7 @@ export const RACES = [
   {
     // Nicht im SRD 5.1 – Werte als eigene Kurzfassung (Wunsch der Runde)
     key: 'fairy',
+    retired: true, // nicht mehr wählbar (war ein Versehen) – bleibt nur, damit bestehende Charaktere weiter rechnen
     name: 'Fee (Waldfee)',
     icon: '🧚',
     blurb: 'Kleines Feenwesen mit Flügeln und angeborener Magie.',

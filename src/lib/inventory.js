@@ -1,4 +1,3 @@
-import { supabase } from './supabase'
 // Gewicht und Traglast
 // Traglast nach SRD: Stärke × 15 Pfund ≈ Stärke × 7,5 kg
 
@@ -24,12 +23,3 @@ export function parseKg(text) {
   return Number.isFinite(n) && n >= 0 ? n : null
 }
 
-/**
- * Zuteilungen laden – mit „gebraucht“-Zähler. Fehlt die Spalte noch (SQL-Datei 017 nicht
- * ausgeführt), ohne sie laden, damit das Inventar trotzdem angezeigt wird.
- */
-export async function selectAssignments(columns, filter) {
-  const first = await filter(supabase.from('library_assignments').select(`${columns}, used`))
-  if (!first.error) return first
-  return filter(supabase.from('library_assignments').select(columns))
-}

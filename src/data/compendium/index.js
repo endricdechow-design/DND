@@ -92,7 +92,7 @@ const ITEM_ENTRIES = CATALOG.map((e) => ({
   aliases: e.category, summary: `${e.category}${e.stat ? ` · ${e.stat}` : ''} – ${e.description.split('\n')[0]}`, item: e,
 }))
 
-const RACE_ENTRIES = RACES.map((r) => ({
+const RACE_ENTRIES = RACES.filter((r) => !r.retired).map((r) => ({
   id: `voelker:${r.key}`, kind: 'race', category: 'voelker', title: `${r.icon} ${r.name}`, aliases: 'volk, rasse, race',
   summary: r.blurb, race: r,
 }))

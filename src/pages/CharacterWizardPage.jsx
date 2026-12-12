@@ -270,7 +270,7 @@ function Wizard({ gameId, characterId }) {
           <>
             <StepSection title="Wähle dein Volk" hint="Dein Volk gibt dir Attributsboni und besondere Eigenschaften.">
               <ChoiceGrid
-                options={RACES}
+                options={RACES.filter((r) => !r.retired || r.key === draft.race)}
                 value={draft.race}
                 onChange={(key) =>
                   setDraft((d) => cleanSkills({ ...d, race: key, raceChoices: { abilities: [], skills: [], ancestry: '' } }))
