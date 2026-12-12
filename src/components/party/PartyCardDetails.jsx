@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import ImageZoom from '../ImageZoom'
 import Avatar from '../Avatar'
 import InfoTip from '../compendium/InfoTip'
 import { CLASSES, RACES, byKey } from '../../data/srd'
@@ -14,11 +16,20 @@ export default function PartyCardDetails({ card, playerName, canEditConditions, 
   const status = hpStatus(card.hp_percent)
   const race = byKey(RACES, card.race)
   const cls = byKey(CLASSES, card.class)
+  const [zoom, setZoom] = useState(false)
 
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-4 pr-8">
-        <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="xl" />
+        {card.avatar_url ? (
+          <button type="button" onClick={() => setZoom(true)} className="relative shrink-0 rounded-full" title="Bild groß anzeigen" aria-label={`Bild von ${card.name} groß anzeigen`}>
+            <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="xl" />
+            <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-stone-700 bg-stone-900 text-xs" aria-hidden>🔍</span>
+          </button>
+        ) : (
+          <Avatar name={card.name} src={card.avatar_url} cls={card.class} size="xl" />
+        )}
+        {zoom && <ImageZoom src={card.avatar_url} alt={card.name} onClose={() => setZoom(false)} />}
         <div className="min-w-0">
           <h2 className="title break-words text-2xl sm:text-3xl">{card.name}</h2>
           <p className="text-stone-200">

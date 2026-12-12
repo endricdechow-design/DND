@@ -15,7 +15,7 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Sicherheitsfragen **nie** mit `confirm()`, sondern `await ask('… löschen?')` aus `src/lib/confirm.jsx` (eigenes Fenster, rot bei löschen/entfernen).
 - `src/lib/` – Supabase-Client, Auth-Kontext (`useAuth()` → `session`, `profile`, `signOut`, `updateUsername`), Fehlerübersetzung
 - `src/pages/` – eine Datei pro Seite; `src/components/` – wiederverwendbare Bausteine (`character/` für den Erschaffungs-Assistenten, `party/` für die Gruppenansicht, `library/` für die Bibliothek,
-  `Modal.jsx` für Pop-ups (per Portal in `<body>`), `AreaTile.jsx` = Kachel zu einem Bereich (Lobby + Startseite), `NameDialog.jsx` = kleines Namens-Pop-up, `PageHeader.jsx` = einheitlicher, schlichter Seitenkopf, `ListRow.jsx` (+ `List`, `RowIcon`) = schmale Listenzeilen
+  `Modal.jsx` für Pop-ups (per Portal in `<body>`), `ImageZoom.jsx` = Bild groß anzeigen (z. B. Avatar in der Gruppenkarte), `AreaTile.jsx` = Kachel zu einem Bereich (Lobby + Startseite), `NameDialog.jsx` = kleines Namens-Pop-up, `PageHeader.jsx` = einheitlicher, schlichter Seitenkopf, `ListRow.jsx` (+ `List`, `RowIcon`) = schmale Listenzeilen
   (ruhiger Stil: Listen statt großer Kacheln – Startseite, Lobby), `Skeleton.jsx` = Lade-Platzhalter,
   `GameNav.jsx` = obere Navigation einer Runde (nur PC), `BottomNav.jsx` = feste Leiste unten am Handy auf **jeder** Seite
   (in einer Runde deren Bereiche, sonst Start/Letzte Runde/Kompendium/Werkstatt; Tabs aus `src/lib/roundTabs.js`;
@@ -23,7 +23,8 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   `GiftNotifier.jsx` = globale Einblendung bei neuen Zuteilungen, `AppTour.jsx` = App-Rundgang (Texte in `src/data/tour.js`,
   Bilder in `public/tour/*.jpg`; öffnet beim ersten Besuch, sonst über das Profil-Menü, `openTour()`))
 - `src/data/srd.js` – Regeldaten (Völker, Klassen, Fertigkeiten, Rüstungen …); `src/lib/character.js` – alle Berechnungen
-  (`deriveCharacter(row)`, TP-Aufschlüsselung `hpBreakdown` → `character/HpBreakdown.jsx`). Abgeleitete Werte (TP-Maximum, RK, Boni) werden **nie** gespeichert, sondern immer berechnet.
+  (`deriveCharacter(row)`, TP-Aufschlüsselung `hpBreakdown` → `character/HpBreakdown.jsx`, RK über `armorClassParts` mit
+  `data.defenseStyle` (Kampfstil Verteidigung), `data.draconic` (Drachenblut-Zauberer), `data.acBonus` (Sonstiges)). Abgeleitete Werte (TP-Maximum, RK, Boni) werden **nie** gespeichert, sondern immer berechnet.
 - `src/data/catalog.js` – Vorschlagskatalog für die Bibliothek (`searchCatalog(type, text)`); Einträge mit `stat`
   (Kurzinfo, landet in `library_items.data.stat` und auf der Kachel)
 - `src/data/spells.js` – Zauber (Grad 0–3) + `spellRules(class, level, mods)` (Plätze, Zähler, Modus known/prepared/spellbook).
@@ -50,7 +51,7 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   Links in der App und Kartenwechsel fragen nach (Klick-Abfangen in `MapEditor`, da `BrowserRouter` keinen Blocker kann).
   📏 Messen: Knopf bei den Zoom-Knöpfen jeder Karte (`MapCanvas`, nichts wird gespeichert; Felder nach Spielregel, dazu Luftlinie). Formen relativ zum Bild (0…1), Logik in `src/lib/fog.js`,
   Anlegen/Löschen in `src/lib/maps.js` (Bild aus der Bibliothek wird kopiert), Komponenten in `src/components/map/`
-  (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
+  (`MapCanvas` = Anzeige + Zoom + Zeichnen; Nebelrand bewusst **ohne** Weichzeichnung, sonst sieht man mehr als aufgedeckt; Nebel = Wolken-Textur `cloudTexture()` + ziehende Schwaden `.fog-drift`), Seite `MapPage.jsx` (`/runde/:id/karte`). Werkstatt-Karten speichern Räume in
   `data.rooms` (werden beim Anlegen übernommen). Kanal `map-<gameId>` (Broadcast `changed`).
 - Raster (Migration 014): `battle_maps.grid` jsonb `{ type, size, ox, oy, meters, show }` (Anteile der Bildbreite), Logik in
   `src/lib/grid.js` (`normalizeGrid`, `gridFromCell`, `playerGrid`, `roomSizeLabel`, Ausblenden beim Herauszoomen `gridOpacity`).

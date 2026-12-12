@@ -3,7 +3,7 @@ import { gridOpacity, normalizeGrid, roomSizeLabel } from '../../lib/grid'
 import TokenLayer from './TokenLayer'
 import { CLOUD_TILE, FOG_COLOR, cloudTexture, isRoomRevealed, renderFog, roundPoint, shapeCenter, simplifyStroke } from '../../lib/fog'
 
-const FOG_RES = 1600 // Auflösung des Nebels (Pixel Breite) – reicht für weiche Kanten
+const FOG_RES = 2400 // Auflösung des Nebels (Pixel Breite) – so fein wie die Karten (max. 2400 px), damit Kanten exakt sitzen
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
 /**
@@ -359,7 +359,8 @@ export default function MapCanvas({
                   width: (fogW + margin * 2) * k,
                   height: (fogH + margin * 2) * k,
                   opacity: i === 1 || fogStyle === 'none' ? 0 : fogStyle === 'gm' ? 0.55 : 1,
-                  filter: fogStyle === 'opaque' ? `blur(${Math.max(2, img.nw * 0.004)}px)` : 'none',
+                  // Keine Weichzeichnung: sie machte den Rand nach außen durchsichtig und verriet
+                  // so ein Stück mehr, als der Spielleiter aufgedeckt hatte (z. B. Geheimtüren)
                 }}
               />
             )
@@ -372,7 +373,6 @@ export default function MapCanvas({
               top: -margin * (img.nw / fogW),
               width: (fogW + margin * 2) * (img.nw / fogW),
               height: (fogH + margin * 2) * (img.nw / fogW),
-              filter: `blur(${Math.max(2, img.nw * 0.004)}px)`,
             }}
           >
           <div

@@ -92,25 +92,56 @@ export function hpBreakdown({ classKey, raceKey, level, conScore, levelUps = [] 
   return rows
 }
 
-/** Rüstungsklasse inkl. Schild und ungerüsteter Verteidigung (Barbar/Mönch) */
-export function armorClass({ classKey, armorKey = 'none', shield = false, abilities }) {
+/** Ab welcher Stufe hat eine Klasse den Kampfstil? (Verteidigung = +1 RK in Rüstung) */
+export const FIGHTING_STYLE_LEVEL = { fighter: 1, paladin: 2, ranger: 2 }
+
+/**
+ * Rüstungsklasse mit Aufschlüsselung → { total, parts: [{ label, value }] }
+ * Berücksichtigt: Rüstung (leicht/mittel/schwer), Schild, ungerüstete Verteidigung
+ * (Barbar, Mönch), Drachenblut-Zauberer (13 + GES), Kampfstil Verteidigung und
+ * sonstige Boni (magische Gegenstände, Zauber …).
+ */
+export function armorClassParts({ classKey, armorKey = 'none', shield = false, abilities, level = 1, defenseStyle = false, draconic = false, bonus = 0 }) {
   const cls = byKey(CLASSES, classKey)
   const armor = byKey(ARMORS, armorKey) ?? ARMORS[0]
   const dex = abilityMod(abilities.dex)
+  const parts = []
 
-  let ac
   if (armor.type === 'none') {
-    ac = 10 + dex
-    const canUseUnarmored = cls?.unarmored && !(cls.unarmoredNoShield && shield)
-    if (canUseUnarmored) ac = Math.max(ac, 10 + dex + abilityMod(abilities[cls.unarmored]))
+    // Ohne Rüstung: die beste erlaubte Grundformel
+    const options = [{ total: 10 + dex, parts: [{ label: 'Grundwert', value: 10 }, { label: 'GES', value: dex }] }]
+    if (cls?.unarmored && !(cls.unarmoredNoShield && shield)) {
+      const extra = abilityMod(abilities[cls.unarmored])
+      options.push({
+        total: 10 + dex + extra,
+        parts: [{ label: 'Ungerüstete Verteidigung', value: 10 }, { label: 'GES', value: dex }, { label: cls.unarmored === 'con' ? 'KON' : 'WEI', value: extra }],
+      })
+    }
+    if (draconic && classKey === 'sorcerer') {
+      options.push({ total: 13 + dex, parts: [{ label: 'Drachenhaut', value: 13 }, { label: 'GES', value: dex }] })
+    }
+    parts.push(...options.reduce((best, o) => (o.total > best.total ? o : best)).parts)
   } else if (armor.type === 'heavy') {
     // Schwere Rüstung: Geschicklichkeit zählt gar nicht – auch kein Minus
-    ac = armor.base
+    parts.push({ label: armor.name.replace(/ \(.*\)/, ''), value: armor.base })
   } else {
     // Leicht: volle GES; mittel: höchstens +2 (ein Minus zählt aber)
-    ac = armor.base + (armor.dexMax === null ? dex : Math.min(dex, armor.dexMax))
+    parts.push({ label: armor.name.replace(/ \(.*\)/, ''), value: armor.base })
+    parts.push({ label: armor.dexMax === null ? 'GES' : `GES (max. +${armor.dexMax})`, value: armor.dexMax === null ? dex : Math.min(dex, armor.dexMax) })
   }
-  return ac + (shield ? 2 : 0)
+  if (shield) parts.push({ label: 'Schild', value: 2 })
+  // Kampfstil Verteidigung: +1, solange man eine Rüstung trägt
+  if (defenseStyle && armor.type !== 'none' && FIGHTING_STYLE_LEVEL[classKey] && level >= FIGHTING_STYLE_LEVEL[classKey]) {
+    parts.push({ label: 'Kampfstil Verteidigung', value: 1 })
+  }
+  if (Number(bonus)) parts.push({ label: 'Sonstiges (Magie, Zauber …)', value: Number(bonus) })
+
+  return { total: parts.reduce((sum, p) => sum + p.value, 0), parts: parts.filter((p) => p.value !== 0 || !p.label.startsWith('GES')) }
+}
+
+/** Nur die Zahl (für Stellen, die keine Aufschlüsselung brauchen) */
+export function armorClass(options) {
+  return armorClassParts(options).total
 }
 
 /** Alle Fertigkeiten, in denen der Charakter geübt ist (aus Volk, Klasse, Hintergrund) */
@@ -187,7 +218,13 @@ export function deriveCharacter(character) {
     levelUps,
     carryCapacity: carryCapacity(abilities.str),
     sneakAttack: character.class === 'rogue' ? `${Math.ceil(level / 2)}W6` : null,
-    ac: armorClass({ classKey: character.class, armorKey: data.armor, shield: data.shield, abilities }),
+    ...(() => {
+      const ac = armorClassParts({
+        classKey: character.class, armorKey: data.armor, shield: data.shield, abilities, level,
+        defenseStyle: data.defenseStyle, draconic: data.draconic, bonus: data.acBonus,
+      })
+      return { ac: ac.total, acParts: ac.parts }
+    })(),
     armor: byKey(ARMORS, data.armor) ?? ARMORS[0],
     breathWeapon,
     spellcasting,

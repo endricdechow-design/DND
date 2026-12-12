@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { translateError } from '../lib/errors'
 import { uploadAvatar, removeAvatar } from '../lib/avatars'
-import { abilitiesValid, defaultAbilities, deriveCharacter, formatMeters, formatMod } from '../lib/character'
+import { abilitiesValid, defaultAbilities, deriveCharacter, FIGHTING_STYLE_LEVEL, formatMeters, formatMod } from '../lib/character'
 import {
   ABILITIES, ALIGNMENTS, ARMORS, BACKGROUNDS, CLASSES, DRAGON_ANCESTRIES, RACES, SKILLS,
   abilityShort, byKey, skillName,
@@ -36,6 +36,9 @@ function emptyDraft() {
     alignment: '',
     armor: 'none',
     shield: false,
+    defenseStyle: false,
+    draconic: false,
+    acBonus: 0,
     notes: '',
     avatarUrl: null,
   }
@@ -196,6 +199,9 @@ function Wizard({ gameId, characterId }) {
         alignment: draft.alignment,
         armor: draft.armor,
         shield: draft.shield,
+        defenseStyle: FIGHTING_STYLE_LEVEL[draft.class] ? !!draft.defenseStyle : false,
+        draconic: draft.class === 'sorcerer' ? !!draft.draconic : false,
+        acBonus: Number(draft.acBonus) || 0,
         notes: draft.notes,
       }
       const row = { name: draft.name.trim(), level: draft.level, race: draft.race, class: draft.class, avatar_url: avatarUrl, data }
@@ -525,6 +531,34 @@ function Wizard({ gameId, characterId }) {
                       onChange={(e) => update({ shield: e.target.checked })} />
                     <span>Schild (+2 RK)</span>
                   </label>
+                  {FIGHTING_STYLE_LEVEL[draft.class] !== undefined && (
+                    <label className="flex items-center gap-3 rounded-lg border border-stone-700 px-4 py-2.5">
+                      <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={!!draft.defenseStyle}
+                        onChange={(e) => update({ defenseStyle: e.target.checked })} />
+                      <span>
+                        Kampfstil „Verteidigung“ <span className="text-stone-400">(+1 RK, nur in Rüstung
+                        {FIGHTING_STYLE_LEVEL[draft.class] > 1 ? `, ab Stufe ${FIGHTING_STYLE_LEVEL[draft.class]}` : ''})</span>
+                      </span>
+                    </label>
+                  )}
+                  {draft.class === 'sorcerer' && (
+                    <label className="flex items-center gap-3 rounded-lg border border-stone-700 px-4 py-2.5">
+                      <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={!!draft.draconic}
+                        onChange={(e) => update({ draconic: e.target.checked })} />
+                      <span>
+                        Drachenblutlinie <span className="text-stone-400">(ohne Rüstung: 13 + GES)</span>
+                      </span>
+                    </label>
+                  )}
+                  <div>
+                    <label className="label" htmlFor="acBonus">Sonstiger RK-Bonus</label>
+                    <select id="acBonus" className="input" value={Number(draft.acBonus) || 0}
+                      onChange={(e) => update({ acBonus: Number(e.target.value) })}>
+                      {[-2, -1, 0, 1, 2, 3, 4, 5].map((n) => (
+                        <option key={n} value={n}>{n === 0 ? 'keiner' : (n > 0 ? `+${n}` : n)}{n > 0 ? ' (z. B. magische Rüstung, Schutzring)' : ''}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>

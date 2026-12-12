@@ -28,7 +28,7 @@ export default function XpDialog({ gameId, onDone }) {
       .then(({ data, error }) => {
         if (error) setError(translateError(error.message))
         setChars(data ?? [])
-        setSelected((data ?? []).map((c) => c.user_id))
+        // Bewusst niemand vorausgewählt – der Spielleiter wählt selbst aus
       })
   }, [gameId])
 
@@ -55,7 +55,18 @@ export default function XpDialog({ gameId, onDone }) {
 
       {/* Wer? */}
       <div>
-        <p className="label">An wen?</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="label">An wen?</p>
+          {chars?.length > 1 && (
+            <button
+              type="button"
+              className="mb-1 text-xs text-amber-400 hover:text-amber-200"
+              onClick={() => setSelected(selected.length === chars.length ? [] : chars.map((c) => c.user_id))}
+            >
+              {selected.length === chars.length ? 'Keinen auswählen' : 'Alle auswählen'}
+            </button>
+          )}
+        </div>
         {chars === null ? (
           <p className="text-sm text-stone-500">Lade …</p>
         ) : chars.length === 0 ? (
@@ -133,7 +144,9 @@ export default function XpDialog({ gameId, onDone }) {
       <button type="submit" className="btn-primary w-full" disabled={busy || !value || !selected.length || !each}>
         {busy
           ? 'Verteile …'
-          : !value || !selected.length
+          : !selected.length
+            ? 'Erst Spieler auswählen'
+            : !value
             ? 'EP verteilen'
             : each > 0
               ? `✨ ${selected.length} × ${formatXp(each)} EP verteilen`

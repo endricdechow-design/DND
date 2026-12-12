@@ -270,7 +270,7 @@ function Sheet({ gameId, characterId }) {
         <>
           <HitPoints character={character} hpMax={c.hpMax} abilities={c.abilities} levelUps={c.levelUps} canEdit={canEdit} onSave={saveFields} />
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-            <BigStat icon="🛡️" label="Rüstungsklasse" info="kampf:ruestungsklasse" value={c.ac} hint={c.armor.key === 'none' ? 'ohne Rüstung' : c.armor.name.replace(/ \(.*\)/, '')} highlight />
+            <BigStat icon="🛡️" label="Rüstungsklasse" info="kampf:ruestungsklasse" value={c.ac} hint={c.acParts.map((p, i) => `${i === 0 ? '' : (p.value < 0 ? '− ' : '+ ')}${i === 0 ? p.value : Math.abs(p.value)} ${p.label}`).join(' ')} highlight />
             <BigStat icon="⚡" label="Initiative" info="kampf:initiative" value={formatMod(c.initiative)} />
             <BigStat icon="👣" label="Bewegung" info="bewegung:bewegungsrate" value={formatMeters(c.speed)} />
             <BigStat icon="🎓" label="Übungsbonus" info="grundregeln:uebungsbonus" value={formatMod(c.prof)} />
