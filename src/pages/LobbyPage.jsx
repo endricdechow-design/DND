@@ -15,6 +15,7 @@ import PartyCardDetails from '../components/party/PartyCardDetails'
 import { ConditionIcons } from '../components/party/Conditions'
 import { ask } from '../lib/confirm'
 import PageSkeleton from '../components/Skeleton'
+import CampPanel from '../components/library/CampPanel'
 
 // "key" sorgt dafür, dass beim Wechsel in eine andere Runde alles frisch geladen wird
 export default function LobbyPage() {
@@ -316,6 +317,9 @@ function Lobby({ gameId }) {
           </li>
         </List>
       </section>
+
+      {/* ---------- Rastplatz (Spieler sehen ihn nur, wenn er offen ist) ---------- */}
+      <CampPanel gameId={gameId} isGM={isGM} />
 
       {/* ---------- Einladung + Verlassen ---------- */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-800 px-4 py-3">

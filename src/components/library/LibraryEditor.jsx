@@ -6,6 +6,7 @@ import { LIBRARY_TYPES, RARITIES, imageSizeFor, libraryType } from '../../data/l
 import CatalogNameInput from './CatalogNameInput'
 import { parseKg } from '../../lib/inventory'
 import { ask } from '../../lib/confirm'
+import { USAGE_OPTIONS, itemUsage } from '../../lib/itemUsage'
 import PriceInput from './PriceInput'
 
 /**
@@ -24,6 +25,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
   const [rarityKey, setRarityKey] = useState(item?.data?.rarity ?? 'common')
   const [duration, setDuration] = useState(item?.data?.duration ?? '')
   const [stat, setStat] = useState(item?.data?.stat ?? '')
+  const [usage, setUsage] = useState(item?.data?.usage ?? 'auto')
   const [weight, setWeight] = useState(item?.data?.weight != null ? String(item.data.weight).replace('.', ',') : '')
   const [price, setPrice] = useState(item?.data?.price ?? null) // in Kupfer
   const [visibility, setVisibility] = useState(item?.visibility ?? 'hidden')
@@ -90,6 +92,7 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
           stat: stat.trim(),
           ...(type === 'item' && parseKg(weight) !== null ? { weight: parseKg(weight) } : { weight: undefined }),
           price: type === 'item' && price ? price : undefined,
+          usage: type === 'item' && usage !== 'auto' ? usage : undefined,
         },
       }
 
@@ -206,6 +209,18 @@ export default function LibraryEditor({ gameId, item, assignedUserIds = [], play
           <div>
             <label className="label" htmlFor="libPrice">Preis pro Stück (optional)</label>
             <PriceInput id="libPrice" value={price} onChange={setPrice} />
+          </div>
+        )}
+        {type === 'item' && (
+          <div>
+            <label className="label" htmlFor="libUsage">Benutzen</label>
+            <select id="libUsage" className="input" value={usage} onChange={(e) => setUsage(e.target.value)}>
+              {USAGE_OPTIONS.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.key === 'auto' ? `Automatisch (${USAGE_OPTIONS.find((x) => x.key === itemUsage({ type: 'item', name, description })).label})` : o.label}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         {type === 'effect' && (

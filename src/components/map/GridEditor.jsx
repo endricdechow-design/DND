@@ -17,6 +17,9 @@ export default function GridEditor({ imageUrl, rooms = [], grid, onSave, saveLab
   const [saved, setSaved] = useState(false)
   const [pendingRect, setPendingRect] = useState(null) // markiertes Rechteck, wartet auf „wie viele Kästchen?“
   const [count, setCount] = useState('1')
+  const [aligning, setAligning] = useState(true) // Ausricht-Rahmen zeigen (Standard)
+  const [frameN, setFrameN] = useState(3) // Rahmen über so viele Felder
+  const [anchor, setAnchor] = useState(null) // { ax, ay } linke obere Ecke des Rahmens (Anteil der Bildbreite)
 
   useEffect(() => {
     const image = new Image()
@@ -33,6 +36,20 @@ export default function GridEditor({ imageUrl, rooms = [], grid, onSave, saveLab
   const across = 1 / draft.size
   const down = img ? img.nh / (draft.size * img.nw) : null
   const step = draft.size / 20 // Feinschritt: 1/20 Feld
+  const mod = (v, m) => ((v % m) + m) % m
+
+  // Rahmen anfangs in die Kartenmitte setzen; danach immer auf einer Rasterecke halten
+  const base = anchor ?? (img ? { ax: 0.5 - (draft.size * frameN) / 2, ay: (img.nh / img.nw) / 2 - (draft.size * frameN) / 2 } : null)
+  const frame = base && {
+    ax: draft.ox + Math.round((base.ax - draft.ox) / draft.size) * draft.size,
+    ay: draft.oy + Math.round((base.ay - draft.oy) / draft.size) * draft.size,
+    n: frameN,
+  }
+  function moveFrame({ ax, ay, size }) {
+    setSaved(false)
+    setAnchor({ ax, ay })
+    setDraft((g) => ({ ...g, size, ox: mod(ax, size), oy: mod(ay, size) }))
+  }
 
   return (
     <div className="space-y-4">
@@ -56,7 +73,57 @@ export default function GridEditor({ imageUrl, rooms = [], grid, onSave, saveLab
 
       {!noGrid && (
         <>
-          {/* Zwei Wege zum Raster */}
+          {/* Hauptweg: Rahmen auf die aufgedruckten Kästchen ziehen */}
+          <div className={`rounded-xl border p-3 ${aligning && !marking ? 'border-sky-500 bg-sky-500/10' : 'border-stone-800 bg-stone-950/40'}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold text-stone-100">🖐️ Raster auf die Karte ziehen <span className="text-xs font-normal text-sky-300">(empfohlen)</span></p>
+              <button type="button" className={aligning && !marking ? 'btn-primary px-3 py-1.5 text-sm' : 'btn-secondary px-3 py-1.5 text-sm'}
+                onClick={() => { setMarking(false); setPendingRect(null); setAligning(!(aligning && !marking)) }}>
+                {aligning && !marking ? '✓ Rahmen an' : 'Rahmen zeigen'}
+              </button>
+            </div>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-300">
+              <li>Zoome nah heran. Zieh den <b className="text-sky-300">blauen Rahmen</b> so, dass seine linke obere Ecke genau auf einer Kreuzung der aufgedruckten Linien liegt.</li>
+              <li>Zieh den <b className="text-sky-300">runden Griff</b> unten rechts, bis der Rahmen genau {frameN} × {frameN} aufgedruckte Kästchen umfasst.</li>
+              <li>Zur Kontrolle herauszoomen: Die gelben Linien sollten überall auf den Linien der Karte liegen. Feinregler unten helfen beim letzten Stück.</li>
+            </ol>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-stone-400">Rahmen über</span>
+              {[1, 2, 3, 5].map((n) => (
+                <button key={n} type="button" onClick={() => setFrameN(n)}
+                  className={`rounded-lg border px-2.5 py-1 ${frameN === n ? 'border-sky-400 bg-sky-500/20 text-sky-100' : 'border-stone-700 text-stone-300'}`}>
+                  {n} × {n}
+                </button>
+              ))}
+              <span className="text-xs text-stone-500">Kästchen – mehr Kästchen = genauer</span>
+            </div>
+          </div>
+
+        </>
+      )}
+
+      <MapCanvas
+        imageUrl={imageUrl}
+        rooms={rooms}
+        showRooms
+        fogStyle="none"
+        grid={noGrid ? null : draft}
+        gridAlways
+        gridFrame={!noGrid && aligning && !marking ? frame : null}
+        onGridFrame={moveFrame}
+        tool={marking ? 'rect' : 'move'}
+        onShape={(rect) => {
+          if (!img) return
+          setPendingRect(rect)
+          // Vorschlag: so viele Kästchen, wie mit der bisherigen Feldgröße hineinpassen
+          setCount(String(Math.max(1, Math.round(rect.w / draft.size))))
+        }}
+        className={`rounded-xl border border-stone-800 ${height}`}
+      />
+
+      {!noGrid && (
+        <>
+          {/* Weitere Wege zum Raster */}
           <div className="grid gap-3 md:grid-cols-2">
             <div className={`rounded-xl border p-3 ${marking ? 'border-amber-500 bg-amber-500/10' : 'border-stone-800 bg-stone-950/40'}`}>
               <p className="font-semibold text-stone-100">A) Kästchen markieren</p>
@@ -116,22 +183,6 @@ export default function GridEditor({ imageUrl, rooms = [], grid, onSave, saveLab
         </>
       )}
 
-      <MapCanvas
-        imageUrl={imageUrl}
-        rooms={rooms}
-        showRooms
-        fogStyle="none"
-        grid={noGrid ? null : draft}
-        gridAlways
-        tool={marking ? 'rect' : 'move'}
-        onShape={(rect) => {
-          if (!img) return
-          setPendingRect(rect)
-          // Vorschlag: so viele Kästchen, wie mit der bisherigen Feldgröße hineinpassen
-          setCount(String(Math.max(1, Math.round(rect.w / draft.size))))
-        }}
-        className={`rounded-xl border border-stone-800 ${height}`}
-      />
 
       {!noGrid && (
         <div className="space-y-3 rounded-xl border border-stone-800 bg-stone-950/40 p-3">

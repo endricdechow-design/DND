@@ -17,6 +17,7 @@ import { conditionByKey } from '../data/conditions'
 import { spellRules } from '../data/spells'
 import { hpStatus } from '../lib/party'
 import OwnedFromLibrary from '../components/library/OwnedFromLibrary'
+import CampPanel from '../components/library/CampPanel'
 import SpellsSection from '../components/spells/SpellsSection'
 import { ask } from '../lib/confirm'
 import PageSkeleton from '../components/Skeleton'
@@ -342,6 +343,7 @@ function Sheet({ gameId, characterId }) {
           gameIdForFound={character.user_id === profile.id ? gameId : null}
         />
       )}
+      {tab === 'inventar' && gameId && character.user_id === profile.id && <CampPanel gameId={gameId} isGM={false} />}
 
       {/* ---------- Merkmale ---------- */}
       {tab === 'merkmale' && (

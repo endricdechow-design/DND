@@ -17,9 +17,9 @@ import { ask } from '../../lib/confirm'
  * Spielleiter: Nebel aufdecken/verdecken, Räume vorbereiten, Tisch-Bildschirm lenken.
  * onUpdate(patch) speichert Änderungen an der Karte (fog, rooms, view, name).
  */
-export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, myUserId, onPendingChange }) {
+export default function MapEditor({ map, onUpdate, onShow, onDelete, tokenApi, myUserId, onPendingChange, startTab }) {
   const navigate = useNavigate()
-  const [tab, setTab] = useState('fog') // 'fog' | 'rooms'
+  const [tab, setTab] = useState(startTab ?? 'fog') // 'fog' | 'rooms' | 'grid' | 'figures'
   const [tool, setTool] = useState('rect')
   const [brush, setBrush] = useState(BRUSH_SIZES[1].r)
   const [mode, setMode] = useState('reveal') // aufdecken oder verdecken

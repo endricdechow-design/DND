@@ -16,9 +16,12 @@ const BUTTON_LABEL = {
   xp_awarded: '📜 Charakterbogen ansehen →',
   item_used: '🎒 Inventar ansehen →',
   house_rule: '🏠 Hausregeln ansehen →',
+  item_offer: '🎒 Zum Inventar – annehmen →',
+  item_offer_answer: '🎒 Inventar ansehen →',
+  camp_open: '🏕️ Zum Rastplatz →',
 }
 
-const ICONS = { item_used: '🧪', item_found: '🔍', item_rejected: '❌', xp_awarded: '✨', house_rule: '🏠' }
+const ICONS = { item_used: '🧪', item_found: '🔍', item_rejected: '❌', xp_awarded: '✨', house_rule: '🏠', item_offer: '🤝', item_offer_answer: '🤝', camp_open: '🏕️' }
 
 export default function GameLogNotifier() {
   const { profile } = useAuth()

@@ -1,30 +1,16 @@
-import { useState } from 'react'
-import { supabase } from '../../lib/supabase'
-import { translateError } from '../../lib/errors'
+import ItemActions from './ItemActions'
 import { displayType, rarity } from '../../data/library'
 import { formatPrice } from '../../lib/money'
 
 /**
  * Detailansicht eines Eintrags (für Spieler und als Vorschau).
- * canUse: Gegenstand liegt im eigenen Inventar → "Benutzen"-Knopf
- * onUsed: wird nach dem Benutzen aufgerufen
+ * canUse: Gegenstand liegt im eigenen Inventar → Knöpfe (verbrauchen/gebraucht, geben, Rastplatz)
+ * onUsed(text): nach einer dieser Aktionen (Text = kurze Erfolgsmeldung)
  * groupOnly: Spieler sieht einen Gegenstand, der nur "für alle freigeschaltet" ist (gehört niemandem)
  */
-export default function LibraryViewer({ item, quantity = 1, canUse = false, onUsed, groupOnly = false }) {
+export default function LibraryViewer({ item, quantity = 1, used = 0, canUse = false, onUsed, groupOnly = false }) {
   const type = displayType(item)
   const r = item.type === 'item' ? rarity(item.data?.rarity) : null
-  const [confirming, setConfirming] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  async function use() {
-    setBusy(true)
-    setError('')
-    const { error } = await supabase.rpc('use_library_item', { p_item_id: item.id })
-    setBusy(false)
-    if (error) return setError(translateError(error.message))
-    onUsed?.(item)
-  }
 
   return (
     <div className="space-y-4">
@@ -72,31 +58,7 @@ export default function LibraryViewer({ item, quantity = 1, canUse = false, onUs
       )}
 
       {canUse && item.type === 'item' && (
-        <div className="border-t border-stone-800 pt-4">
-          {error && <p className="alert-error mb-3">{error}</p>}
-          {confirming ? (
-            <div className="space-y-3 rounded-xl border border-amber-700/60 bg-amber-950/20 p-4 text-center">
-              <p className="text-stone-200">
-                „<b className="text-amber-200">{item.name}</b>“ wirklich benutzen?
-              </p>
-              <p className="text-sm text-stone-400">
-                {quantity > 1
-                  ? `Danach hast du noch ${quantity - 1}. Dein Spielleiter bekommt Bescheid.`
-                  : 'Der Gegenstand wird aus deinem Inventar entfernt. Dein Spielleiter bekommt Bescheid.'}
-              </p>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
-                <button type="button" className="btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>Abbrechen</button>
-                <button type="button" className="btn-primary" onClick={use} disabled={busy}>
-                  {busy ? 'Benutze …' : '🧪 Ja, benutzen'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" className="btn-secondary w-full" onClick={() => setConfirming(true)}>
-              🧪 Benutzen
-            </button>
-          )}
-        </div>
+        <ItemActions item={item} quantity={quantity} used={used} gameId={item.game_id} onDone={onUsed} />
       )}
     </div>
   )

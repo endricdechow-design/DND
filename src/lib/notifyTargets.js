@@ -26,6 +26,10 @@ export async function logLink(row, myUserId) {
       return (await characterLink(row.game_id, myUserId, 'kampf')) ?? `/runde/${row.game_id}`
     case 'item_used': // Spielleiter: Inventar des Spielers, der etwas benutzt hat
       return (await characterLink(row.game_id, row.user_id, 'inventar')) ?? `/runde/${row.game_id}/bibliothek`
+    case 'item_offer': // Spieler: eigenes Inventar (dort annehmen/ablehnen)
+    case 'item_offer_answer':
+    case 'camp_open':
+      return (await characterLink(row.game_id, myUserId, 'inventar')) ?? `/runde/${row.game_id}`
     case 'house_rule':
       return `/runde/${row.game_id}/hausregeln`
     default: // Funde, abgelehnte Funde …

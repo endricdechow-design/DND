@@ -65,7 +65,8 @@ export const TOUR_STEPS = [
     image: 'meldungen',
     points: [
       'Gibt dir der Spielleiter etwas, erscheint eine Einblendung – antippen öffnet direkt dein Inventar.',
-      'Im Inventar kannst du Tränke & Co. „benutzen“ – der Spielleiter bekommt Bescheid.',
+      'Gegenstand antippen: 🧪 Verbrauchen (danach weg) oder ✋ Gebraucht (bleibt, bis ♻️ wieder bereit).',
+      '🤝 Mitspieler geben: der andere nimmt an – ohne den Spielleiter. Am 🏕️ Rastplatz legt ihr Dinge ab und nehmt sie euch.',
       'Selbst etwas gefunden? „🔍 Etwas gefunden“ in der Bibliothek – der Spielleiter bestätigt es.',
       'Dein Gewicht und deine Traglast rechnet die App mit.',
     ],
@@ -157,7 +158,7 @@ export const TOUR_STEPS = [
       'Am besten am Laptop oder Tablet: „＋ Neue Karte“ (Bild hochladen oder aus der Bibliothek), dann „👁️ Den Spielern zeigen“.',
       'Reiter „🌫️ Nebel“: aufdecken mit Rechteck, Vieleck oder Pinsel. Das ist zuerst ein grüner Entwurf – erst „☀️ Freigeben“ deckt es für alle auf.',
       'Reiter „🏠 Räume“: Räume vorher einzeichnen (auch in der Werkstatt) und im Spiel mit einem Klick aufdecken.',
-      'Reiter „📐 Raster“: Felder an die Karte anpassen – danach rasten Figuren ein und 📏 Messen zählt richtig.',
+      'Reiter „📐 Raster“: den blauen Rahmen auf die aufgedruckten Kästchen ziehen (Ecke = Größe) – danach rasten Figuren ein und 📏 Messen zählt richtig.',
       '„📺 Tisch-Bildschirm“ gibt dir einen Link für Monitor oder Fernseher – ohne Anmeldung, zeigt nie den Nebel-Entwurf.',
     ],
   },

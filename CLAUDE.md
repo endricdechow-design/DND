@@ -55,7 +55,9 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
   `data.rooms` (werden beim Anlegen übernommen). Kanal `map-<gameId>` (Broadcast `changed`).
 - Raster (Migration 014): `battle_maps.grid` jsonb `{ type, size, ox, oy, meters, show }` (Anteile der Bildbreite), Logik in
   `src/lib/grid.js` (`normalizeGrid`, `gridFromCell`, `playerGrid`, `roomSizeLabel`, Ausblenden beim Herauszoomen `gridOpacity`).
-  Einstellen in `map/GridEditor.jsx` (Reiter „📐 Raster“, Werkstatt über `GridOverlay`, gespeichert in `data.grid`).
+  Einstellen in `map/GridEditor.jsx` (Reiter „📐 Raster“, Werkstatt über `GridOverlay`, gespeichert in `data.grid`). Hauptweg:
+  blauer Ausricht-Rahmen über n×n Felder (`MapCanvas` Props `gridFrame`/`onGridFrame`: im Rahmen ziehen = verschieben, Griff = Größe).
+  Neu hochgeladene Karte öffnet direkt den Raster-Reiter.
 - Spielfiguren + Kampf (Migration 015, nur neue Tabellen): `map_tokens` (kind hero/monster/npc, x/y relativ, size, hp, ac,
   `hidden` = nur SL, `initiative`), `combat_state` (je Runde: active, round, current_token_id). Spieler bewegen nur den eigenen
   Helden (RPC `move_token`) und tragen ihre Initiative ein (`set_initiative`); alles andere nur SL. Hook `src/lib/useTokens.js`
@@ -104,6 +106,12 @@ Claude baut, testet und pusht; die Seite wird automatisch aus `main` veröffentl
 - Tabelle `game_log` (Protokoll, z. B. `item_used`), lesbar für Spielleiter + eigene Einträge, geschrieben nur per RPC.
   RPC `use_library_item(item_id)`: Spieler verbraucht einen eigenen Gegenstand (Zuteilung weg + Protokolleintrag).
   `GameLogNotifier.jsx` zeigt dem Spielleiter neue Einträge an.
+- Gegenstände teilen (Migration 017): `library_assignments.used` = Stück „gebraucht“ (bleibt im Inventar), Art je Gegenstand
+  aus `src/lib/itemUsage.js` (`consume`/`use`/`none`, SL kann `data.usage` setzen). Knöpfe in `library/ItemActions.jsx`.
+  Rastplatz: Tabellen `camps` (open) + `camp_items`, RPCs `set_camp_open`, `camp_contents`, `drop_at_camp`, `take_from_camp`
+  (`library/CampPanel.jsx`, Hook `src/lib/useCamp.js`, in Lobby + Inventar). Weitergeben: Tabelle `item_offers`, RPCs `offer_item`,
+  `answer_item_offer`, `cancel_item_offer` (`library/OffersPanel.jsx`). Selbst bewegte Gegenstände werden mit `created_at` 2000-01-01
+  eingetragen → keine Geschenk-Einblendung. Laden mit `selectAssignments` (klappt auch ohne Spalte `used`).
 - Preise: `library_items.data.price` (und Werkstatt `data.price`) **in Kupfer** (1 GM = 100, 1 SM = 10); `src/lib/money.js`
   (`formatPrice`, `toCopper`), Eingabe `library/PriceInput.jsx`, SRD-Preise im Katalog (`PRICES`, magische Gegenstände ohne Preis).
 - Inventar (Migration 006): `library_assignments.quantity`, Gewicht in `library_items.data.weight` (kg pro Stück),

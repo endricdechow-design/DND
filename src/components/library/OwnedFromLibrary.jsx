@@ -3,12 +3,14 @@ import { Link } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { libraryType, rarity } from '../../data/library'
-import { formatKg, itemWeight, totalWeight } from '../../lib/inventory'
+import { formatKg, itemWeight, selectAssignments, totalWeight } from '../../lib/inventory'
 import Modal from '../Modal'
 import InfoTip from '../compendium/InfoTip'
 import GiveDialog from './GiveDialog'
 import LibraryViewer from './LibraryViewer'
 import FoundItemDialog from './FoundItemDialog'
+import OffersPanel from './OffersPanel'
+import { itemUsage } from '../../lib/itemUsage'
 
 /**
  * Inventar & Effekte eines Spielers auf dem Charakterbogen (live).
@@ -21,15 +23,16 @@ export default function OwnedFromLibrary({ gameId, player, canGive, capacity, ga
   const [entries, setEntries] = useState([]) // [{ item, quantity }]
   const [pending, setPending] = useState([])
   const [dialog, setDialog] = useState(null) // 'give' | 'found' | { view: entry }
+  const [notice, setNotice] = useState('')
   const { profile } = useAuth()
   const isMine = profile.id === player.user_id
 
   const load = useCallback(async () => {
     const [{ data }, { data: requests }] = await Promise.all([
-      supabase.from('library_assignments').select('quantity, library_items(*)').eq('game_id', gameId).eq('user_id', player.user_id),
+      selectAssignments('quantity, library_items(*)', (q) => q.eq('game_id', gameId).eq('user_id', player.user_id)),
       supabase.from('item_requests').select('id, name, quantity, data').eq('game_id', gameId).eq('user_id', player.user_id).eq('status', 'pending'),
     ])
-    setEntries((data ?? []).filter((row) => row.library_items).map((row) => ({ item: row.library_items, quantity: row.quantity ?? 1 })))
+    setEntries((data ?? []).filter((row) => row.library_items).map((row) => ({ item: row.library_items, quantity: row.quantity ?? 1, used: Math.min(row.used ?? 0, row.quantity ?? 1) })))
     setPending(requests ?? [])
   }, [gameId, player.user_id])
 
@@ -45,10 +48,12 @@ export default function OwnedFromLibrary({ gameId, player, canGive, capacity, ga
     const onVisible = () => document.visibilityState === 'visible' && load()
     document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('dnd:game-log', load)
+    window.addEventListener('dnd:inventory-changed', load)
     return () => {
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('dnd:game-log', load)
+      window.removeEventListener('dnd:inventory-changed', load)
       supabase.removeChannel(channel)
     }
   }, [load, player.user_id])
@@ -83,6 +88,9 @@ export default function OwnedFromLibrary({ gameId, player, canGive, capacity, ga
         </div>
       </div>
 
+      {isMine && <OffersPanel gameId={gameId} />}
+      {notice && <p className="alert-info">{notice}</p>}
+
       {/* Traglast */}
       {capacity != null && (
         <div>
@@ -102,19 +110,22 @@ export default function OwnedFromLibrary({ gameId, player, canGive, capacity, ga
 
       {shown.length ? (
         <ul className="flex flex-wrap gap-2">
-          {shown.map(({ item, quantity }) => {
+          {shown.map(({ item, quantity, used }) => {
             const r = item.type === 'item' ? rarity(item.data?.rarity) : null
+            const allUsed = used > 0 && used >= quantity && itemUsage(item) === 'use'
             return (
               <li key={item.id}>
                 <button
                   type="button"
-                  onClick={() => setDialog({ view: { item, quantity } })}
+                  onClick={() => { setNotice(''); setDialog({ view: { item, quantity, used } }) }}
+                  title={allUsed ? 'Gebraucht – erst nach „Wieder bereit“ einsetzbar' : undefined}
                   className={`rounded-full border px-3 py-1.5 text-sm transition hover:border-amber-500 ${
                     item.type === 'effect' ? 'border-sky-800 bg-sky-950/40 text-sky-200' : 'border-stone-700 bg-stone-950/40'
-                  }`}
+                  } ${allUsed ? 'opacity-50 line-through decoration-stone-500' : ''}`}
                 >
                   {libraryType(item.type).icon} <span className={r?.color ?? ''}>{item.name}</span>
                   {quantity > 1 && <span className="ml-1 text-amber-300">×{quantity}</span>}
+                  {used > 0 && itemUsage(item) === 'use' && <span className="ml-1 text-xs text-stone-400" title="gebraucht">✋{quantity > 1 ? used : ''}</span>}
                 </button>
               </li>
             )
@@ -152,9 +163,11 @@ export default function OwnedFromLibrary({ gameId, player, canGive, capacity, ga
           <LibraryViewer
             item={dialog.view.item}
             quantity={dialog.view.quantity}
+            used={dialog.view.used}
             canUse={isMine}
-            onUsed={() => {
+            onUsed={(text) => {
               setDialog(null)
+              setNotice(text ?? '')
               load()
             }}
           />

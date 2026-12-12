@@ -29,6 +29,7 @@ function Maps({ gameId }) {
   const [role, setRole] = useState(null)
   const [maps, setMaps] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [freshMapId, setFreshMapId] = useState(null) // gerade hochgeladen → direkt Raster einstellen
   const pendingRef = useRef(0) // offener Nebel-Entwurf im Editor (Anzahl Bereiche)
   const [creating, setCreating] = useState(false)
   const [showDisplay, setShowDisplay] = useState(false)
@@ -224,6 +225,7 @@ function Maps({ gameId }) {
             tokenApi={tokenApi}
             myUserId={profile.id}
             onPendingChange={(n) => (pendingRef.current = n)}
+            startTab={freshMapId === selected.id ? 'grid' : undefined}
           />
         </>
       )}
@@ -235,6 +237,7 @@ function Maps({ gameId }) {
             onCreated={async (map) => {
               setCreating(false)
               setSelectedId(map.id)
+              if (!map.grid) setFreshMapId(map.id)
               await load()
             }}
           />

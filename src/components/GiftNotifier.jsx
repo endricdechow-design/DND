@@ -41,6 +41,9 @@ export default function GiftNotifier() {
     }
 
     async function showGift(row) {
+      // Selbst genommen (Rastplatz) oder von Mitspielern angenommen: wird „still“ mit einem
+      // Datum aus dem Jahr 2000 eingetragen – dafür keine „Neu für dich“-Meldung
+      if (row.created_at && row.created_at < '2001') return
       const key = `${row.item_id}|${row.created_at}`
       if (shown.has(key)) return
       shown.add(key)

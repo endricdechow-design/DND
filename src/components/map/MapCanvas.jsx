@@ -37,6 +37,8 @@ export default function MapCanvas({
   currentTokenId, // Kampf: wer ist am Zug
   tokenGrid, // Raster zum Einrasten (auch wenn es für Spieler nicht angezeigt wird)
   gridAlways = false, // beim Einstellen: Raster immer voll sichtbar, egal wie weit herausgezoomt
+  gridFrame = null, // Raster ausrichten: { ax, ay, n } – Rahmen über n×n Felder, ax/ay = linke obere Ecke (Anteil der Bildbreite)
+  onGridFrame, // ({ ax, ay, size }) – Rahmen verschoben (Raster wandert mit) oder an der Ecke größer/kleiner gezogen
   className = '',
 }) {
   const controlled = followView !== undefined
@@ -195,6 +197,29 @@ export default function MapCanvas({
       return
     }
     if (g.pointers.size > 2) return
+    if (gridFrame && onGridFrame && grid) {
+      // Raster-Rahmen: an der Ecke ziehen = Größe, im Rahmen ziehen = verschieben
+      const rect = boxRef.current.getBoundingClientRect()
+      const ix = (e.clientX - rect.left - view.tx) / view.s
+      const iy = (e.clientY - rect.top - view.ty) / view.s
+      const size = normalizeGrid(grid).size
+      const fx = gridFrame.ax * img.nw
+      const fy = gridFrame.ay * img.nw
+      const fs = size * img.nw * gridFrame.n
+      const handleDist = Math.hypot(ix - (fx + fs), iy - (fy + fs)) * view.s
+      const inside = ix >= fx && ix <= fx + fs && iy >= fy && iy <= fy + fs
+      // Im Rahmen gewinnt „Verschieben“, nur ganz nah am Griff „Größe“ (wichtig bei kleinen Rahmen)
+      const nearHandle = handleDist < (inside ? Math.min(30, fs * view.s * 0.3) : 30)
+      if (nearHandle) {
+        g.mode = 'gridSize'
+        return
+      }
+      if (inside) {
+        g.mode = 'gridMove'
+        g.gridStart = { ix, iy, ax: gridFrame.ax, ay: gridFrame.ay, size }
+        return
+      }
+    }
     if (measuring) {
       g.mode = 'measure'
       const p = toImage(e.clientX, e.clientY)
@@ -234,6 +259,21 @@ export default function MapCanvas({
       setView({ s, tx: mx - px * s, ty: my - py * s })
     } else if (g.mode === 'pan') {
       setView({ ...g.pan.view, tx: g.pan.view.tx + e.clientX - g.pan.x, ty: g.pan.view.ty + e.clientY - g.pan.y })
+    } else if (g.mode === 'gridMove' || g.mode === 'gridSize') {
+      const rect = boxRef.current.getBoundingClientRect()
+      const ix = (e.clientX - rect.left - view.tx) / view.s
+      const iy = (e.clientY - rect.top - view.ty) / view.s
+      if (g.mode === 'gridMove') {
+        const st = g.gridStart
+        onGridFrame({ ax: st.ax + (ix - st.ix) / img.nw, ay: st.ay + (iy - st.iy) / img.nw, size: st.size })
+      } else {
+        // Linke obere Ecke bleibt stehen, die Felder werden so groß wie der aufgezogene Rahmen
+        const fx = gridFrame.ax * img.nw
+        const fy = gridFrame.ay * img.nw
+        const side = Math.max(ix - fx, iy - fy)
+        const cell = Math.max(6, side / gridFrame.n)
+        onGridFrame({ ax: gridFrame.ax, ay: gridFrame.ay, size: cell / img.nw })
+      }
     } else if (g.mode === 'measure') {
       const p = toImage(e.clientX, e.clientY)
       setMeasure((m) => (m ? { ...m, end: p } : m))
@@ -343,6 +383,7 @@ export default function MapCanvas({
           }}
         />
         {img && grid && view && <GridLayer grid={grid} img={img} scale={view.s} always={gridAlways} />}
+        {img && grid && view && gridFrame && <GridFrame frame={gridFrame} grid={grid} img={img} scale={view.s} />}
         {img &&
           [fogA, fogB].map((ref, i) => {
             const k = img.nw / fogW
@@ -485,6 +526,30 @@ function GridLayer({ grid, img, scale, always }) {
         </pattern>
       </defs>
       <rect width={img.nw} height={img.nh} fill={`url(#${id})`} />
+    </svg>
+  )
+}
+
+// Ausricht-Rahmen über n×n Felder: im Rahmen ziehen = verschieben, runder Griff unten rechts = Größe
+function GridFrame({ frame, grid, img, scale }) {
+  const cell = normalizeGrid(grid).size * img.nw
+  const x = frame.ax * img.nw
+  const y = frame.ay * img.nw
+  const side = cell * frame.n
+  const r = 14 / scale
+  const lines = []
+  for (let i = 1; i < frame.n; i++) {
+    lines.push(<line key={`v${i}`} x1={x + i * cell} y1={y} x2={x + i * cell} y2={y + side} />)
+    lines.push(<line key={`h${i}`} x1={x} y1={y + i * cell} x2={x + side} y2={y + i * cell} />)
+  }
+  return (
+    <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox={`0 0 ${img.nw} ${img.nh}`} aria-hidden>
+      <rect x={x} y={y} width={side} height={side} fill="rgba(56,189,248,0.10)" stroke="#0c0a09" strokeWidth={5} vectorEffect="non-scaling-stroke" />
+      <rect x={x} y={y} width={side} height={side} fill="none" stroke="#38bdf8" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+      <g stroke="#38bdf8" strokeWidth={1.5} strokeDasharray="6 4" vectorEffect="non-scaling-stroke">{lines}</g>
+      <circle cx={x} cy={y} r={r * 0.45} fill="#38bdf8" stroke="#0c0a09" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      <circle cx={x + side} cy={y + side} r={r} fill="#0ea5e9" stroke="#f0f9ff" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+      <path d={`M ${x + side - r * 0.45} ${y + side} L ${x + side + r * 0.45} ${y + side} M ${x + side} ${y + side - r * 0.45} L ${x + side} ${y + side + r * 0.45}`} stroke="#f0f9ff" strokeWidth={2} vectorEffect="non-scaling-stroke" transform={`rotate(45 ${x + side} ${y + side})`} />
     </svg>
   )
 }

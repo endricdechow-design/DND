@@ -13,7 +13,7 @@ import LibraryViewer from '../components/library/LibraryViewer'
 import GiveDialog from '../components/library/GiveDialog'
 import FoundItemDialog from '../components/library/FoundItemDialog'
 import ReviewRequestDialog from '../components/library/ReviewRequestDialog'
-import { formatKg, itemWeight, totalWeight } from '../lib/inventory'
+import { formatKg, itemWeight, selectAssignments, totalWeight } from '../lib/inventory'
 import PageHeader from '../components/PageHeader'
 import PageSkeleton from '../components/Skeleton'
 import Collapsible from '../components/Collapsible'
@@ -58,7 +58,7 @@ function Library({ gameId }) {
     ] = await Promise.all([
       supabase.from('game_members').select('role').eq('game_id', gameId).eq('user_id', profile.id).maybeSingle(),
       supabase.from('library_items').select('*').eq('game_id', gameId).order('name'),
-      supabase.from('library_assignments').select('item_id, user_id, quantity').eq('game_id', gameId),
+      selectAssignments('item_id, user_id, quantity', (q) => q.eq('game_id', gameId)),
       supabase.from('game_members').select('user_id, role, profiles(username)').eq('game_id', gameId),
       supabase.from('party_cards').select('user_id, name').eq('game_id', gameId),
       supabase.from('item_requests').select('*').eq('game_id', gameId).eq('status', 'pending').order('created_at'),
@@ -103,6 +103,7 @@ function Library({ gameId }) {
     // Jemand hat etwas benutzt (Meldung aus dem Protokoll) → neu laden
     const onGameLog = (e) => e.detail?.game_id === gameId && load()
     window.addEventListener('dnd:game-log', onGameLog)
+    window.addEventListener('dnd:inventory-changed', load)
     // Absicherung: regelmäßig und beim Zurückkehren zur Seite neu laden
     const interval = setInterval(load, 20000)
     const onVisible = () => document.visibilityState === 'visible' && load()
@@ -110,6 +111,7 @@ function Library({ gameId }) {
 
     return () => {
       window.removeEventListener('dnd:game-log', onGameLog)
+      window.removeEventListener('dnd:inventory-changed', load)
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
       supabase.removeChannel(channel)
@@ -329,11 +331,12 @@ function Library({ gameId }) {
           <LibraryViewer
             item={viewing}
             quantity={myQty[viewing.id] ?? 1}
+            used={assignments.find((a) => a.item_id === viewing.id && a.user_id === profile.id)?.used ?? 0}
             canUse={!isGM && assignments.some((a) => a.item_id === viewing.id)}
             groupOnly={!isGM && !assignments.some((a) => a.item_id === viewing.id)}
-            onUsed={async (used) => {
+            onUsed={async (text) => {
               setViewing(null)
-              setNotice(`🧪 „${used.name}“ benutzt und aus deinem Inventar entfernt.`)
+              setNotice(text ?? '')
               await load()
             }}
           />
